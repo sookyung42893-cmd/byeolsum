@@ -2,6 +2,7 @@ import { useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } 
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Lock, Moon, Pencil, RotateCcw, Sparkles, Telescope, Trash2 } from 'lucide-react';
 import BodyMap from '../../components/BodyMap';
+import EmotionWordHelper from '../../components/student/EmotionWordHelper';
 import { VisibleToCounselor } from './PlanetMissions';
 import { askConfirm } from '../../lib/confirm';
 import { ArrivedLetter, LETTER_ARRIVAL_INTENSITY, letterFor } from './Letters';
@@ -482,6 +483,18 @@ function CheckInForm({ editTarget }: { editTarget?: CheckIn }) {
               <div className="mt-1">
                 <VisibleToCounselor />
               </div>
+              {/* 감정 단어 도우미: AI가 단어를 제안하고, 고른 단어만 위 감정 칸에 들어간다 */}
+              <EmotionWordHelper
+                memo={situation}
+                info={info ?? null}
+                selected={fine}
+                onPick={(b, f) => {
+                  setBroad(b);
+                  setFine(f);
+                  setCustomOpen(false);
+                  setCustomText('');
+                }}
+              />
             </Step>
 
             <div>
