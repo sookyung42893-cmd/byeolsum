@@ -1,6 +1,7 @@
 import type { Challenge, CheckIn, DB, Postcard, Student } from '../types';
 import { DAY, toDateKey } from './dates';
 import { newId } from './auth';
+import { teacherName } from './engagement';
 
 /**
  * 회기에서 같이 보기 (플라네타리움 · 별자리 이름 짓기 · 엽서).
@@ -76,12 +77,34 @@ export function constellationWords(stars: CheckIn[]) {
 
 /* ---------- 엽서 ---------- */
 
-export function makePostcard(db: DB, student: Student, stars: CheckIn[], memorable: CheckIn | null, now = Date.now()): Postcard {
+/** 이번 주 통한 기술: 이 별들에 쓴 전략 중 전후 세기가 평균적으로 가장 많이 내려간 것 (내려간 게 없으면 없음) */
+export function bestSkill(db: DB, stars: CheckIn[]): string | undefined {
+  const byId = new Map(stars.map((c) => [c.id, c]));
+  const drops = new Map<string, number[]>();
+  for (const u of db.strategyUses) {
+    const c = byId.get(u.checkInId);
+    if (!c) continue;
+    drops.set(u.strategy, [...(drops.get(u.strategy) ?? []), c.intensity - u.actualAfter]);
+  }
+  let best: string | undefined;
+  let bestAvg = 0;
+  for (const [s, l] of drops) {
+    const avg = l.reduce((a, b) => a + b, 0) / l.length;
+    if (avg > bestAvg) [best, bestAvg] = [s, avg];
+  }
+  return best;
+}
+
+export const TO_NEXT_ME_MAX = 40;
+
+export function makePostcard(db: DB, student: Student, stars: CheckIn[], memorable: CheckIn | null, toNextMe = '', now = Date.now()): Postcard {
   const words = constellationWords(stars);
   const from = playbackStart(db, student, now);
   const courage = db.challenges.filter(
     (c) => c.studentId === student.id && c.status === '완료' && c.completedAt && new Date(c.completedAt).getTime() > from,
   ).length;
+  // 이 기간 가장 최근 관측소 신호
+  const note = stars.filter((c) => c.reaction && c.reactionAt).sort((a, b) => (b.reactionAt! > a.reactionAt! ? 1 : -1))[0];
   return {
     id: newId('pc'),
     studentId: student.id,
@@ -91,6 +114,9 @@ export function makePostcard(db: DB, student: Student, stars: CheckIn[], memorab
     constellations: words.map((w) => ({ word: w, name: nameOf(student, w) })),
     courage,
     memorable: memorable ? { word: memorable.emotionWord, situation: memorable.situation, date: memorable.timestamp } : undefined,
+    skill: bestSkill(db, stars),
+    toNextMe: toNextMe.trim().slice(0, TO_NEXT_ME_MAX) || undefined,
+    observatoryNote: note ? { text: note.reaction!, from: teacherName(db, student.counselorId) } : undefined,
     createdAt: new Date(now).toISOString(),
   };
 }

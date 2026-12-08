@@ -21,7 +21,7 @@ import {
   starRadius,
 } from '../../lib/sky';
 import type { Challenge, CheckIn, Student, StrategyUse } from '../../types';
-import { pickedStarOf, unreadReactions, weeklyLines, weeklyReport, weeklyReportOpen } from '../../lib/engagement';
+import { pickedStarOf, unreadReactions, weeklyLines, weeklyReport, weeklyReportOpen, teacherName } from '../../lib/engagement';
 import { nameOf } from '../../lib/planetarium';
 import { SparkleStar, type ArmTint } from '../../components/Sparkle';
 
@@ -450,12 +450,6 @@ function PlanetProgress() {
 }
 
 /** 상담사 이름을 학생에게 보여줄 때: "이윤슬 상담사" → "이윤슬 선생님" */
-function teacherName(db: ReturnType<typeof useApp>['db'], counselorId: string | null) {
-  const name = db.accounts.find((a) => a.id === counselorId)?.displayName ?? '';
-  if (!name) return '선생님';
-  return name.endsWith(' 상담사') ? `${name.slice(0, -4)} 선생님` : `${name} 선생님`;
-}
-
 /**
  * 관측소 신호 카드 (학생 홈 오른쪽).
  * 별마다 "봤다" 표시를 붙이지 않고 여기 하나로 모은다: "관측소에서 이번 주 별을 봤어" + 신호(반응) 개수.

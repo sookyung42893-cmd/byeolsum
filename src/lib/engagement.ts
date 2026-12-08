@@ -116,3 +116,10 @@ export function pickedStarOf(db: DB, student: Student, now = Date.now()): CheckI
 
 /** 오늘 0시 (테스트 편의) */
 export const todayStart = (now = Date.now()) => startOfDay(now);
+
+/** 학생에게 보일 선생님 이름: "이윤슬 상담사" → "이윤슬 선생님" */
+export function teacherName(db: DB, counselorId: string | null | undefined) {
+  const name = db.accounts.find((a) => a.id === counselorId)?.displayName ?? '';
+  if (!name) return '선생님';
+  return name.endsWith(' 상담사') ? `${name.slice(0, -4)} 선생님` : `${name} 선생님`;
+}

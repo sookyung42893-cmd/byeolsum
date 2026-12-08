@@ -109,9 +109,9 @@ export function seedRecordsForA(studentId: string, counselorId: string, sessionA
     { word: '화남', name: '월요병 자리', session: 3, at: iso(sessionAt(3) + 2 * 3600_000) },
   ];
 
-  // 엽서 3장 (1~3회기): 그 주의 밤하늘을 남긴 축소판
+  // 엽서 4장 (1~4회기): 그 주의 밤하늘을 남긴 축소판
   const s = (word: string, valence: number, arousal: number, intensity: number): PostcardStar => ({ word, valence, arousal, intensity });
-  const card = (n: number, stars: PostcardStar[], constellations: Postcard['constellations'], courage: number, memorable?: { word: string; situation: string; daysBefore: number }): Postcard => ({
+  const card = (n: number, stars: PostcardStar[], constellations: Postcard['constellations'], courage: number, memorable?: { word: string; situation: string; daysBefore: number }, extra: Partial<Postcard> = {}): Postcard => ({
     id: `${studentId}-pc-${n}`,
     studentId,
     session: n,
@@ -121,6 +121,7 @@ export function seedRecordsForA(studentId: string, counselorId: string, sessionA
     courage,
     memorable: memorable && { word: memorable.word, situation: memorable.situation, date: iso(sessionAt(n) - memorable.daysBefore * 86400_000) },
     createdAt: iso(sessionAt(n) + 3600_000),
+    ...extra,
   });
   const postcards: Postcard[] = [
     card(1, [s('짜증', -0.45, 0.55, 6), s('짜증', -0.3, 0.4, 5), s('재미있음', 0.55, 0.5, 6), s('열받음', -0.6, 0.7, 8), s('차분함', 0.45, -0.45, 3), s('서러움', -0.5, -0.35, 5)], [{ word: '짜증' }], 0, {
@@ -134,6 +135,7 @@ export function seedRecordsForA(studentId: string, counselorId: string, sessionA
       [{ word: '무시당한 느낌', name: '단톡방 자리' }],
       1,
       { word: '무시당한 느낌', situation: '단톡방에서 내 말만 읽씹당함', daysBefore: 4 },
+      { skill: '호흡' },
     ),
     card(
       3,
@@ -144,6 +146,18 @@ export function seedRecordsForA(studentId: string, counselorId: string, sessionA
       ],
       0,
       { word: '열받음', situation: '선생님이 나만 지목해서 혼냄', daysBefore: 2 },
+      { skill: '3인칭 관측일지', toNextMe: '화나면 숨 세 번 먼저' },
+    ),
+    card(
+      4,
+      [s('무시당한 느낌', -0.38, 0.38, 6), s('억울함', -0.52, 0.58, 7), s('무시당한 느낌', -0.3, 0.48, 5), s('억울함', -0.6, 0.66, 8), s('화남', -0.55, 0.5, 6), s('신남', 0.55, 0.62, 6), s('뿌듯함', 0.6, 0.3, 6), s('무시당한 느낌', -0.22, 0.3, 4), s('차분함', 0.42, -0.38, 3)],
+      [
+        { word: '무시당한 느낌', name: '단톡방 자리' },
+        { word: '억울함' },
+      ],
+      1,
+      { word: '뿌듯함', situation: '발표 끝까지 하고 내려옴', daysBefore: 2 },
+      { skill: '친구별 시점', toNextMe: '단톡방에 먼저 말 걸어보기', observatoryNote: { text: '이번 주 정말 많이 버텼어', from: '이윤슬 선생님' } },
     ),
   ];
 

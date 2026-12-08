@@ -4,6 +4,7 @@ import { stationOfSession } from '../data/planets';
 import { spreadPoints, starOpacity, starRadius } from '../lib/sky';
 import { SparkleStar } from './Sparkle';
 import { SKY_W, skyX, skyY } from './MiniSky';
+import { josa } from '../lib/engagement';
 import type { Postcard } from '../types';
 
 const HAND = { fontFamily: "'Gaegu', 'Gowun Batang', cursive" };
@@ -70,14 +71,14 @@ function StampPlanet({ session }: { session: number }) {
 }
 
 /** 톱니 테두리 우표 + 살짝 겹친 둥근 소인 */
-function Stamp({ card, small = false }: { card: Postcard; small?: boolean }) {
+function Stamp({ card, className, ink = '#E8E2D2', fullDate = false }: { card: Postcard; className: string; ink?: string; fullDate?: boolean }) {
   const id = useId().replace(/:/g, '');
   const st = stationOfSession(card.session);
   const holes = [];
   for (let x = 3; x <= 57; x += 6) holes.push([x, 0], [x, 72]);
   for (let y = 3; y <= 69; y += 6) holes.push([0, y], [60, y]);
   return (
-    <div className={`pointer-events-none absolute ${small ? 'right-[4%] top-[5%] w-[16%]' : 'right-[4%] top-[5%] w-[13%] min-w-[64px]'}`}>
+    <div className={`pointer-events-none absolute ${className}`}>
       <svg viewBox="0 0 60 72" className="block w-full drop-shadow-[0_2px_3px_rgba(0,0,0,0.35)]" aria-hidden="true">
         <defs>
           <mask id={`${id}-m`}>
@@ -101,13 +102,13 @@ function Stamp({ card, small = false }: { card: Postcard; small?: boolean }) {
       </svg>
       {/* 소인: 날짜가 적힌 점선 원, 우표 왼쪽 아래에 살짝 겹침 */}
       <svg viewBox="0 0 60 60" className="absolute -bottom-[34%] -left-[48%] w-[88%] -rotate-12 opacity-80" aria-hidden="true">
-        <circle cx="30" cy="30" r="26" fill="none" stroke="#E8E2D2" strokeWidth="1.4" strokeDasharray="3 2.4" />
-        <circle cx="30" cy="30" r="20" fill="none" stroke="#E8E2D2" strokeWidth="0.8" />
-        <text x="30" y="27" textAnchor="middle" fontSize="6.5" fill="#E8E2D2" letterSpacing="0.5">
+        <circle cx="30" cy="30" r="26" fill="none" stroke={ink} strokeWidth="1.4" strokeDasharray="3 2.4" />
+        <circle cx="30" cy="30" r="20" fill="none" stroke={ink} strokeWidth="0.8" />
+        <text x="30" y="27" textAnchor="middle" fontSize="6.5" fill={ink} letterSpacing="0.5">
           BYEOLSUM
         </text>
-        <text x="30" y="37" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#E8E2D2">
-          {md(card.date + 'T00:00:00')}
+        <text x="30" y="37" textAnchor="middle" fontSize={fullDate ? 6.6 : 8.5} fontWeight="700" fill={ink}>
+          {fullDate ? card.date.replace(/-/g, '.') : md(card.date + 'T00:00:00')}
         </text>
       </svg>
     </div>
@@ -159,49 +160,105 @@ export function PostcardFront({ card, small = false }: { card: Postcard; small?:
             </span>
           );
         })}
-      <Stamp card={card} small={small} />
+      <Stamp card={card} className={small ? 'right-[4%] top-[5%] w-[16%]' : 'right-[4%] top-[5%] w-[13%] min-w-[64px]'} />
     </div>
   );
 }
 
-/** 엽서 뒷면: 크림색 종이, 왼쪽 손글씨 · 오른쪽 주소칸과 우표 자리 */
+/** 이름 지은 별자리의 작은 손그림: 그 감정 별들을 점과 선으로 (갈색 잉크) */
+function MiniShape({ card, word }: { card: Postcard; word: string }) {
+  const pts = card.stars.filter((st) => st.word === word).map((st) => ({ x: skyX(st.valence), y: skyY(st.arousal) }));
+  if (pts.length === 0) return null;
+  const xs = pts.map((p) => p.x);
+  const ys = pts.map((p) => p.y);
+  const minX = Math.min(...xs);
+  const minY = Math.min(...ys);
+  const span = Math.max(Math.max(...xs) - minX, Math.max(...ys) - minY, 1);
+  const W = 40;
+  const H = 24;
+  const k = Math.min((W - 8) / span, (H - 8) / span) * (pts.length > 1 ? 1 : 0);
+  const w = (Math.max(...xs) - minX) * k;
+  const h = (Math.max(...ys) - minY) * k;
+  const p = pts.map((q) => ({ x: (W - w) / 2 + (q.x - minX) * k, y: (H - h) / 2 + (q.y - minY) * k }));
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="inline-block h-[1.3em] w-[2.2em] shrink-0 align-middle" aria-hidden="true">
+      {p.length > 1 && <polyline points={p.map((q) => `${q.x},${q.y}`).join(' ')} fill="none" stroke="#7A5A33" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" opacity="0.85" />}
+      {p.map((q, i) => (
+        <circle key={i} cx={q.x} cy={q.y} r={i === p.length - 1 ? 2.3 : 1.8} fill="#7A5A33" />
+      ))}
+    </svg>
+  );
+}
+
+const LABEL = 'text-[max(11px,1.75cqw)] leading-tight text-[#8A7650]';
+const BODY = 'text-[max(11.5px,2.25cqw)] leading-snug';
+
+/**
+ * 엽서 뒷면: "이번 주의 내가 다음 주의 나에게 보내는 엽서".
+ * 왼쪽 글면 (기억나는 별 · 통한 기술 · 이름 지은 별자리 · 다음 주의 나에게 · 용기 도장),
+ * 오른쪽 주소면 (우표 + 날짜 소인 · 받는 사람/보낸 곳 · 관측소 신호 쪽지).
+ * 글씨 크기는 엽서 폭(cqw)을 따라가고 휴대폰에서도 11px 아래로 내려가지 않는다.
+ */
 export function PostcardBack({ card }: { card: Postcard }) {
   const named = card.constellations.filter((c) => c.name);
+  const station = stationOfSession(card.session);
   return (
     <div
-      className="relative grid h-full w-full grid-cols-2 overflow-hidden rounded-[3px] text-left text-[#3B3326]"
+      className="relative grid h-full w-full grid-cols-[1.12fr_1fr] overflow-hidden break-keep rounded-[3px] text-left text-[#3B3326]"
       style={{
+        containerType: 'inline-size',
         backgroundColor: '#F6EFDF',
         backgroundImage: 'radial-gradient(rgba(120,100,60,0.06) 1px, transparent 1px), radial-gradient(rgba(120,100,60,0.05) 1px, transparent 1px)',
         backgroundSize: '7px 7px, 11px 11px',
         backgroundPosition: '0 0, 3px 5px',
       }}
     >
-      {/* 왼쪽: 글 */}
-      <div className="flex flex-col gap-[4%] overflow-hidden border-r border-[#D9CDB2] p-[5%]" style={HAND}>
-        <p className="text-[clamp(14px,2.4vw,24px)] font-bold leading-tight text-[#5A4A2E]">{card.session}회기 밤하늘에서</p>
+      {/* 왼쪽: 글면 */}
+      <div className="flex min-h-0 flex-col gap-[max(4px,1.6cqw)] overflow-hidden border-r border-[#D9CDB2] px-[5%] py-[4%]" style={HAND}>
+        <p className="text-[max(13px,3cqw)] font-bold leading-tight text-[#5A4A2E]">{card.session}회기 밤하늘에서</p>
         {card.memorable ? (
           <div>
-            <p className="text-[clamp(12px,1.7vw,17px)] text-[#8A7650]">제일 기억나는 별 · {md(card.memorable.date)}</p>
-            <p className="mt-1 text-[clamp(14px,2.2vw,22px)] leading-snug">
+            <p className={LABEL}>제일 기억나는 별 · {md(card.memorable.date)}</p>
+            <p className={BODY}>
               <span className="font-bold">{card.memorable.word}</span>
-              {card.memorable.situation && <span className="block">{card.memorable.situation}</span>}
+              {card.memorable.situation && <span> — {card.memorable.situation}</span>}
             </p>
           </div>
         ) : (
-          <p className="text-[clamp(13px,1.9vw,19px)] text-[#8A7650]">이번 주 별들을 같이 봤어.</p>
+          <p className={`${BODY} text-[#8A7650]`}>이번 주 별들을 같이 봤어.</p>
+        )}
+        {card.skill && (
+          <div>
+            <p className={LABEL}>이번 주 통한 기술</p>
+            <p className={BODY}>
+              <span className="font-bold">{josa(card.skill, '이', '가')}</span> 제일 도움 됐어
+            </p>
+          </div>
         )}
         {named.length > 0 && (
           <div>
-            <p className="text-[clamp(12px,1.7vw,17px)] text-[#8A7650]">이름 지은 별자리</p>
-            <p className="mt-0.5 text-[clamp(14px,2.1vw,21px)] leading-snug">{named.map((c) => c.name).join(', ')}</p>
+            <p className={LABEL}>이름 지은 별자리</p>
+            <ul className={`${BODY} flex flex-wrap gap-x-[1.2em]`}>
+              {named.map((c) => (
+                <li key={c.word} className="inline-flex items-center gap-[0.25em]">
+                  <MiniShape card={card} word={c.word} />
+                  {c.name}
+                </li>
+              ))}
+            </ul>
           </div>
         )}
-        {/* 용기의 별: 1개 이상일 때만 작은 별 도장 */}
+        {card.toNextMe && (
+          <div>
+            <p className={LABEL}>다음 주의 나에게</p>
+            <p className="text-[max(13px,3.1cqw)] font-bold leading-tight text-[#4A3A20]">“{card.toNextMe}”</p>
+          </div>
+        )}
+        {/* 용기의 별: 1개 이상일 때만 왼쪽 아래 작은 별 도장 */}
         {card.courage > 0 && (
-          <div className="mt-auto flex flex-wrap gap-1.5" aria-label={`용기의 별 ${card.courage}개`}>
+          <div className="mt-auto flex flex-wrap gap-1.5" role="img" aria-label={`용기의 별 ${card.courage}개`}>
             {Array.from({ length: card.courage }, (_, i) => (
-              <svg key={i} viewBox="0 0 30 30" className="h-[clamp(20px,3vw,30px)] w-[clamp(20px,3vw,30px)]" style={{ transform: `rotate(${(i % 2 ? 8 : -10)}deg)` }} aria-hidden="true">
+              <svg key={i} viewBox="0 0 30 30" className="h-[max(15px,3.2cqw)] w-[max(15px,3.2cqw)]" style={{ transform: `rotate(${i % 2 ? 8 : -10}deg)` }} aria-hidden="true">
                 <circle cx="15" cy="15" r="13" fill="none" stroke="#C0392B" strokeWidth="1.4" opacity="0.75" />
                 <path d="M15 5.5 L17.6 11.9 L24.5 12.3 L19.2 16.7 L20.9 23.4 L15 19.7 L9.1 23.4 L10.8 16.7 L5.5 12.3 L12.4 11.9 Z" fill="#C0392B" opacity="0.75" />
               </svg>
@@ -209,14 +266,28 @@ export function PostcardBack({ card }: { card: Postcard }) {
           </div>
         )}
       </div>
-      {/* 오른쪽: 우표 자리 + 주소칸 선 */}
-      <div className="relative p-[5%]">
-        <div className="ml-auto flex aspect-[5/6] w-[26%] items-center justify-center border border-dashed border-[#BFAF8C] text-[clamp(9px,1.2vw,12px)] text-[#A8977A]">우표</div>
-        <div className="absolute inset-x-[8%] bottom-[14%] space-y-[clamp(14px,3.2vw,30px)]">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-px bg-[#CDBF9F]" />
+
+      {/* 오른쪽: 주소면 — 우표·소인은 위, 주소 4줄은 아래, 쪽지는 빈 3~4번째 줄 위에 얹힌다 */}
+      <div className="relative flex min-h-0 flex-col justify-end overflow-hidden px-[7%] pb-[5%]" style={HAND}>
+        <Stamp card={card} className="right-[7%] top-[6%] w-[24%]" ink="#7D6B4C" fullDate />
+        <div>
+          {[`받는 사람 · 다음 주의 나에게`, `보낸 곳 · ${card.session}회기, ${station.name}에서`, '', ''].map((t, i) => (
+            <div key={i} className="flex h-[max(22px,4.6cqw)] items-end border-b border-[#CDBF9F] pb-[2px]">
+              <span className="truncate text-[max(11px,2.2cqw)] leading-none text-[#3B3326]">{t}</span>
+            </div>
           ))}
         </div>
+        {/* 관측소 신호 쪽지: 이 기간 가장 최근 반응 (없으면 숨김) */}
+        {card.observatoryNote && (
+          <div className="relative -mt-[max(34px,7cqw)] ml-auto w-[80%] rotate-[-4deg] rounded-[2px] bg-[#FFF8D6] px-[6%] py-[4%] shadow-[0_3px_8px_rgba(80,60,20,0.25)]">
+            <span aria-hidden="true" className="absolute -top-[6px] left-1/2 h-[11px] w-[38%] -translate-x-1/2 rotate-2 bg-[#E9DFC2]/80" />
+            <p className="text-[max(11px,2.2cqw)] leading-snug text-[#1F2D6B]">
+              <span className="text-[#5566A8]">관측소에서 · </span>
+              {card.observatoryNote.text}
+            </p>
+            <p className="mt-0.5 text-right text-[max(11px,1.7cqw)] text-[#5566A8]">— {card.observatoryNote.from}</p>
+          </div>
+        )}
       </div>
     </div>
   );

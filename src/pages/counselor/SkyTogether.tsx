@@ -9,7 +9,7 @@ import { SparkleStar } from '../../components/Sparkle';
 import { colorOf, emotionLabel } from '../../data/emotions';
 import { spreadPoints, starOpacity, starRadius } from '../../lib/sky';
 import { formatDate, formatDateTime } from '../../lib/dates';
-import { NAME_MAX, buildTimeline, constellationWords, makePostcard, nameOf, setConstellationName, stepMs, timeLabel } from '../../lib/planetarium';
+import { NAME_MAX, TO_NEXT_ME_MAX, buildTimeline, constellationWords, makePostcard, nameOf, setConstellationName, stepMs, timeLabel } from '../../lib/planetarium';
 import type { CheckIn, Student } from '../../types';
 import { josa } from '../../lib/engagement';
 
@@ -171,8 +171,9 @@ function Planetarium({ student, db, updateDb }: { student: Student; db: ReturnTy
   /* ---------- 엽서 ---------- */
   const [postcardStep, setPostcardStep] = useState<'none' | 'pick' | 'saved'>('none');
   const [memorable, setMemorable] = useState<CheckIn | null>(null);
+  const [toNextMe, setToNextMe] = useState('');
   const savePostcard = () => {
-    const card = makePostcard(db, student, stars, memorable);
+    const card = makePostcard(db, student, stars, memorable, toNextMe);
     updateDb((d) => ({ ...d, postcards: [...d.postcards.filter((p) => !(p.studentId === student.id && p.session === card.session)), card] }));
     setPostcardStep('saved');
   };
@@ -462,7 +463,21 @@ function Planetarium({ student, db, updateDb }: { student: Student; db: ReturnTy
                         </li>
                       ))}
                     </ul>
-                    <div className="mt-3 flex gap-2">
+                    <label htmlFor="to-next-me" className="mt-4 block text-sm text-night-text">
+                      다음 주의 나에게 <span className="text-night-sub">(한 줄, 안 써도 돼)</span>
+                    </label>
+                    <input
+                      id="to-next-me"
+                      value={toNextMe}
+                      maxLength={TO_NEXT_ME_MAX}
+                      onChange={(e) => setToNextMe(e.target.value)}
+                      placeholder="예: 단톡방에 먼저 말 걸어보기"
+                      className="mt-1.5 w-full rounded-lg border border-night-line bg-night-bg/60 px-3 py-2 text-sm text-night-text placeholder:text-night-sub/70"
+                    />
+                    <p className="mt-1 text-right text-xs text-night-sub" aria-live="polite">
+                      {toNextMe.length} / {TO_NEXT_ME_MAX}
+                    </p>
+                    <div className="mt-2 flex gap-2">
                       <button type="button" onClick={savePostcard} className="flex-1 rounded-xl bg-night-star px-3 py-2 text-sm font-medium text-night-bg hover:brightness-105">
                         {memorable ? '이 별로 엽서 만들기' : '고르지 않고 엽서 만들기'}
                       </button>

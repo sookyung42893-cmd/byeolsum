@@ -333,11 +333,17 @@ export interface Postcard {
   courage: number;
   /** 학생이 고른 "제일 기억나는 별" */
   memorable?: { word: string; situation: string; date: string };
+  /** 이번 주 통한 기술: 기간 안에서 전후 세기가 가장 많이 내려간 전략 */
+  skill?: string;
+  /** 회기 마칠 때 학생이 적은 "다음 주의 나에게" 한 줄 (40자) */
+  toNextMe?: string;
+  /** 기간 안 가장 최근 관측소 신호 (상담사 반응) */
+  observatoryNote?: { text: string; from: string };
   createdAt: string;
 }
 
 /** 저장 형식 버전. 바뀌면 저장된 데이터를 모두 지우고 새 예시 데이터로 채운다 (6: 8회기 · 정거장 7곳) */
-export const DB_VERSION = 13;
+export const DB_VERSION = 14;
 
 export interface DB {
   version: typeof DB_VERSION;
