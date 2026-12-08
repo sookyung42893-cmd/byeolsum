@@ -4,3 +4,9 @@ dist-artifact
 byeolsum-web
 *.local
 dist-*
+
+# Cloudflare wrangler 임시 폴더와 로컬 비밀 값 파일 (키가 들어갈 수 있는 파일은 저장소에 올리지 않는다)
+.wrangler
+.dev.vars
+.env
+.env.*
