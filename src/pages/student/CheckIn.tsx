@@ -289,6 +289,10 @@ function CheckInForm({ editTarget }: { editTarget?: CheckIn }) {
 
       <div className="flex flex-col gap-8 md:flex-row md:items-start md:gap-[4%]">
         <div className="w-full max-w-xl shrink-0 md:w-[46%]">
+          <h2 className="mb-3 font-sans text-base font-medium text-night-text">
+            <span className="mr-2 text-night-star">1</span>
+            지금 마음은 어디쯤이야?
+          </h2>
           <EmotionPlane point={point} intensity={intensity} onChange={placePoint} />
         </div>
         <div className="min-w-0 flex-1">
@@ -370,105 +374,7 @@ function CheckInForm({ editTarget }: { editTarget?: CheckIn }) {
           </section>
         ) : (
           <div className="space-y-8">
-            <Step n={1} title="어떤 마음에 가까워?">
-              {info ? (
-                <div className="flex flex-wrap gap-2">
-                  {info.broads.map((b) => (
-                    <Chip
-                      key={b.name}
-                      selected={broad === b.name}
-                      color={info.color}
-                      onClick={() => {
-                        setBroad(b.name);
-                        setFine(null);
-                        setCustomOpen(false);
-                        setCustomText('');
-                      }}
-                    >
-                      {b.name}
-                    </Chip>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-sm text-night-sub">감정 평면에 먼저 점을 찍으면 어울리는 마음들이 떠올라.</p>
-              )}
-            </Step>
-
-            {info && broadInfo && (
-              <Step n={2} title={`${broadInfo.name} 안에서, 더 가까운 이름이 있을까?`}>
-                <div className="flex flex-wrap gap-2">
-                  {broadInfo.fine.map((f) => (
-                    <Chip
-                      key={f}
-                      selected={!customOpen && fine === f}
-                      color={info.color}
-                      onClick={() => {
-                        setCustomOpen(false);
-                        setFine(fine === f && !customOpen ? null : f);
-                      }}
-                    >
-                      {f}
-                    </Chip>
-                  ))}
-                  <Chip
-                    selected={customOpen}
-                    color={info.color}
-                    onClick={() => {
-                      const open = !customOpen;
-                      setCustomOpen(open);
-                      setFine(open ? customText.trim() || null : null);
-                    }}
-                  >
-                    직접 적기
-                  </Chip>
-                </div>
-                {customOpen && (
-                  <div className="mt-3">
-                    <label htmlFor="custom-fine" className="mb-1.5 block text-sm text-night-text">
-                      내 마음에 딱 맞는 말
-                    </label>
-                    <input
-                      id="custom-fine"
-                      autoFocus
-                      maxLength={15}
-                      value={customText}
-                      onChange={(e) => {
-                        setCustomText(e.target.value);
-                        setFine(e.target.value.trim() || null);
-                      }}
-                      className="w-full max-w-xs rounded-xl border border-night-line bg-night-bg px-4 py-2.5 text-night-text outline-none focus:border-night-star"
-                    />
-                  </div>
-                )}
-                <p className="mt-2 text-xs text-night-sub">딱 맞는 게 없으면 직접 적거나, 고르지 않아도 괜찮아.</p>
-              </Step>
-            )}
-
-            <Step n={broadInfo ? 3 : 2} title="몸 어디에서 느껴져?">
-              {bodyOpen ? (
-                <>
-                  <BodyMap value={body} onChange={setBody} color={info?.color ?? '#F4C979'} />
-                  <p className="mt-2 text-xs text-night-sub">잘 모르겠으면 고르지 않아도 괜찮아. 다시 누르면 선택이 풀려.</p>
-                </>
-              ) : (
-                <p className="flex items-center gap-2 rounded-xl border border-dashed border-night-line px-4 py-3 text-sm text-night-sub">
-                  <Lock aria-hidden="true" className="h-4 w-4 shrink-0" />
-                  몸 지도는 두근 행성({BODY_MAP_PLANET}회기)에 도착하면 열려.
-                </p>
-              )}
-            </Step>
-
-            <Step n={broadInfo ? 4 : 3} title="얼마나 세게 느껴져?">
-              <IntensitySlider
-                label="감정 강도 (0~10)"
-                hideLabel
-                value={intensity}
-                onChange={setIntensity}
-                color={info?.color}
-              />
-            </Step>
-
-            <Step n={broadInfo ? 5 : 4} title="어떤 일이 있었어?">
+            <Step n={2} title="어떤 일이 있었어?">
               <label htmlFor="situation" className="sr-only">
                 상황 메모
               </label>
@@ -483,7 +389,10 @@ function CheckInForm({ editTarget }: { editTarget?: CheckIn }) {
               <div className="mt-1">
                 <VisibleToCounselor />
               </div>
-              {/* 감정 단어 도우미: AI가 단어를 제안하고, 고른 단어만 위 감정 칸에 들어간다 */}
+            </Step>
+
+            <Step n={3} title="어떤 감정이야?">
+              {/* 감정 단어 도우미: 맨 위. AI가 고른 단어는 아래 목록에서도 같은 단어가 선택된다 */}
               <EmotionWordHelper
                 memo={situation}
                 info={info ?? null}
@@ -494,6 +403,108 @@ function CheckInForm({ editTarget }: { editTarget?: CheckIn }) {
                   setCustomOpen(false);
                   setCustomText('');
                 }}
+              />
+
+              {info ? (
+                <div className="mt-4 space-y-4">
+                  <div>
+                    <p className="mb-2 text-sm text-night-sub">어떤 마음에 가까워?</p>
+                    <div className="flex flex-wrap gap-2">
+                      {info.broads.map((b) => (
+                        <Chip
+                          key={b.name}
+                          selected={broad === b.name}
+                          color={info.color}
+                          onClick={() => {
+                            setBroad(b.name);
+                            setFine(null);
+                            setCustomOpen(false);
+                            setCustomText('');
+                          }}
+                        >
+                          {b.name}
+                        </Chip>
+                      ))}
+                    </div>
+                  </div>
+
+                  {broadInfo && (
+                    <div>
+                      <p className="mb-2 text-sm text-night-sub">{broadInfo.name} 안에서, 더 가까운 이름이 있을까?</p>
+                      <div className="flex flex-wrap gap-2">
+                        {broadInfo.fine.map((f) => (
+                          <Chip
+                            key={f}
+                            selected={!customOpen && fine === f}
+                            color={info.color}
+                            onClick={() => {
+                              setCustomOpen(false);
+                              setFine(fine === f && !customOpen ? null : f);
+                            }}
+                          >
+                            {f}
+                          </Chip>
+                        ))}
+                        <Chip
+                          selected={customOpen}
+                          color={info.color}
+                          onClick={() => {
+                            const open = !customOpen;
+                            setCustomOpen(open);
+                            setFine(open ? customText.trim() || null : null);
+                          }}
+                        >
+                          직접 적기
+                        </Chip>
+                      </div>
+                      {customOpen && (
+                        <div className="mt-3">
+                          <label htmlFor="custom-fine" className="mb-1.5 block text-sm text-night-text">
+                            내 마음에 딱 맞는 말
+                          </label>
+                          <input
+                            id="custom-fine"
+                            autoFocus
+                            maxLength={15}
+                            value={customText}
+                            onChange={(e) => {
+                              setCustomText(e.target.value);
+                              setFine(e.target.value.trim() || null);
+                            }}
+                            className="w-full max-w-xs rounded-xl border border-night-line bg-night-bg px-4 py-2.5 text-night-text outline-none focus:border-night-star"
+                          />
+                        </div>
+                      )}
+                      <p className="mt-2 text-xs text-night-sub">딱 맞는 게 없으면 직접 적거나, 고르지 않아도 괜찮아.</p>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <p className="mt-3 text-sm text-night-sub">감정 평면에 먼저 점을 찍으면 어울리는 마음들이 떠올라.</p>
+              )}
+            </Step>
+
+            <Step n={4} title="몸 어디에서 느껴져?">
+              {bodyOpen ? (
+                <>
+                  <BodyMap value={body} onChange={setBody} color={info?.color ?? '#F4C979'} />
+                  <p className="mt-2 text-xs text-night-sub">잘 모르겠으면 고르지 않아도 괜찮아. 다시 누르면 선택이 풀려.</p>
+                </>
+              ) : (
+                <p className="flex items-center gap-2 rounded-xl border border-dashed border-night-line px-4 py-3 text-sm text-night-sub">
+                  <Lock aria-hidden="true" className="h-4 w-4 shrink-0" />
+                  몸 지도는 두근 행성({BODY_MAP_PLANET}회기)에 도착하면 열려.
+                </p>
+              )}
+            </Step>
+
+            <Step n={5} title="얼마나 세게 느껴져?">
+              <IntensitySlider
+                label="감정 강도 (0~10)"
+                hideLabel
+                value={intensity}
+                onChange={setIntensity}
+                color={info?.color}
               />
             </Step>
 

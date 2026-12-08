@@ -11,8 +11,12 @@ type Status = 'idle' | 'loading' | 'ai' | 'fallback' | 'crisis';
  * 감정 단어 도우미 ("어떤 감정인지 잘 모르겠어").
  * - 상황 메모를 보고 AI가 세부 감정 단어 3개를 제안한다. 고르는 건 학생이고, 고른 단어만 기록된다
  * - 메모에 위기 키워드가 있으면 AI를 부르지 않고 바로 1388·109 안내
- * - 실패하거나 5초가 넘으면 오류 없이 이 근처 감정 단어 목록을 보여준다
+ * - 실패하거나 5초가 넘으면 오류 없이 아래 감정 단어 목록에서 고르라고만 안내한다
+ * - 상황 메모가 8자 미만이면 부르지 않는다
+ * 전체 감정 단어 목록은 화면의 ③ 단계에 하나만 있다 (여기서 다시 펼치지 않는다)
  */
+const MIN_MEMO = 8;
+
 export default function EmotionWordHelper({
   memo,
   info,
@@ -28,9 +32,9 @@ export default function EmotionWordHelper({
 }) {
   const [status, setStatus] = useState<Status>('idle');
   const [words, setWords] = useState<WordSuggestion[]>([]);
-  const [showAll, setShowAll] = useState(false);
 
-  const ready = Boolean(info && memo.trim());
+  const memoOk = memo.trim().length >= MIN_MEMO;
+  const ready = Boolean(info && memoOk);
   const choices = info ? info.broads.flatMap((b) => b.fine) : [];
   const broadOf = (fine: string) => info?.broads.find((b) => b.fine.includes(fine))?.name;
   const pick = (fine: string) => {
@@ -39,8 +43,7 @@ export default function EmotionWordHelper({
   };
 
   const ask = async () => {
-    if (!info || !memo.trim()) return;
-    setShowAll(false);
+    if (!info || !memoOk) return;
     // 위기 키워드가 있으면 AI를 부르지 않는다
     if (findRiskKeyword(memo)) {
       setStatus('crisis');
@@ -75,19 +78,8 @@ export default function EmotionWordHelper({
     );
   };
 
-  const allWords = info && (
-    <div className="space-y-2">
-      {info.broads.map((b) => (
-        <div key={b.name}>
-          <p className="text-xs text-night-sub">{b.name}</p>
-          <div className="mt-1 flex flex-wrap gap-1.5">{b.fine.map((f) => chip(f))}</div>
-        </div>
-      ))}
-    </div>
-  );
-
   return (
-    <div className="mt-3 space-y-3">
+    <div className="space-y-3">
       <button
         type="button"
         onClick={ask}
@@ -97,27 +89,24 @@ export default function EmotionWordHelper({
         {status === 'loading' ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> : <Sparkles aria-hidden="true" className="h-4 w-4 text-night-star" />}
         {status === 'loading' ? '단어를 찾는 중…' : '어떤 감정인지 잘 모르겠어'}
       </button>
-      {!ready && <p className="text-xs text-night-sub">감정 평면에 점을 찍고 어떤 일이 있었는지 적으면 눌러볼 수 있어.</p>}
+      {!info && <p className="text-xs text-night-sub">감정 평면에 먼저 점을 찍어 줘.</p>}
+      {info && !memoOk && <p className="text-xs text-night-sub">어떤 일이었는지 조금만 더 적어주면 같이 찾아볼게.</p>}
 
       <div aria-live="polite">
         {status === 'ai' && (
           <div className="rounded-2xl border border-night-line bg-night-card p-4">
             <p className="flex items-center gap-1.5 text-sm text-night-text">
               <Sparkles aria-hidden="true" className="h-4 w-4 text-night-star" />
-              AI가 제안한 단어야. 맞는 게 없으면 직접 골라도 돼.
+              AI가 제안한 단어야.
             </p>
             <div className="mt-3 grid gap-2 sm:grid-cols-3">{words.map((w) => chip(w.word, w.meaning))}</div>
-            <button type="button" onClick={() => setShowAll((v) => !v)} className="mt-3 text-xs text-night-star underline-offset-4 hover:underline">
-              {showAll ? '전체 단어 접기' : '맞는 게 없어. 전체 단어에서 고를래'}
-            </button>
-            {showAll && <div className="mt-3">{allWords}</div>}
+            <p className="mt-3 text-xs text-night-sub">맞는 게 없으면 아래에서 직접 골라도 돼.</p>
           </div>
         )}
 
         {status === 'fallback' && (
           <div className="rounded-2xl border border-night-line bg-night-card p-4">
-            <p className="text-sm text-night-text">이 마음 근처의 단어들이야. 가장 가까운 걸 골라 봐.</p>
-            <div className="mt-3">{allWords}</div>
+            <p className="text-sm text-night-text">아래 목록에서 지금 마음과 가장 가까운 걸 골라 봐.</p>
           </div>
         )}
 
@@ -141,7 +130,7 @@ export default function EmotionWordHelper({
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-xs text-night-sub">감정 단어는 위의 목록에서 직접 골라도 되고, 고르지 않아도 괜찮아.</p>
+            <p className="mt-3 text-xs text-night-sub">감정 단어는 아래에서 직접 골라도 되고, 고르지 않아도 괜찮아.</p>
           </div>
         )}
       </div>
