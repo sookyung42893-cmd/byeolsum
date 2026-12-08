@@ -515,7 +515,7 @@ function generateStudent(p: Profile, now: number) {
   raw.sort((a, b) => a.timestamp.localeCompare(b.timestamp));
   const checkIns: CheckIn[] = raw.map((c, i) => ({ ...c, id: `${p.id}-ci-${String(i + 1).padStart(3, '0')}` }));
 
-  // 학생 A: 상담사가 최근 별 몇 개를 열어 봤고("선생님이 봤어"), 그중 3개에 짧은 반응을 남겼다 (학생은 아직 안 읽음)
+  // 학생 A: 상담사가 최근 별 몇 개를 열어 봤고("확인함"), 그중 3개에 짧은 반응을 남겼다 (학생은 아직 안 읽음)
   if (p.id === 'stu-a') {
     const later = (iso: string) => new Date(Math.min(now - HOUR, new Date(iso).getTime() + 14 * HOUR)).toISOString();
     const recent = [...checkIns].sort((a, b) => b.timestamp.localeCompare(a.timestamp));

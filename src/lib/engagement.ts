@@ -10,7 +10,7 @@ import { hasDiscovery, progressOf } from './voyage';
  * 모든 문장은 규칙으로 만든다 (AI 아님). 평가하거나 걱정하는 말은 넣지 않고 사실만.
  */
 
-/* ---------- 선생님이 봤어 ---------- */
+/* ---------- 관측소 신호 (상담사 확인·반응) ---------- */
 
 /** 아직 학생이 열어 보지 않은 상담사 반응이 있는 별 */
 export function unreadReactions(db: DB, studentId: string): CheckIn[] {

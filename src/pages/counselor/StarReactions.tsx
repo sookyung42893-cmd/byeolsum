@@ -22,7 +22,7 @@ function StarRow({ c }: { c: CheckIn }) {
   const toggle = () => {
     const next = !open;
     setOpen(next);
-    // 처음 열어 보면 "확인함"으로 기록 → 학생 밤하늘의 그 별에 "선생님이 봤어"
+    // 처음 열어 보면 "확인함"으로 기록 → 학생 홈 "관측소에서 이번 주 별을 봤어" 카드
     if (next && !c.seenAt) patch({ seenAt: new Date().toISOString() });
   };
 
@@ -30,7 +30,7 @@ function StarRow({ c }: { c: CheckIn }) {
     const t = text.trim().slice(0, REACTION_MAX);
     if (!t) return;
     patch({ reaction: t, reactionAt: new Date().toISOString(), reactionReadAt: undefined });
-    setSaved('반응을 남겼어요. 학생이 별을 누르면 볼 수 있어요.');
+    setSaved('반응을 남겼어요. 학생에게 "관측소 신호"로 보여요.');
   };
   const remove = () => {
     patch({ reaction: undefined, reactionAt: undefined, reactionReadAt: undefined });
@@ -129,10 +129,10 @@ export default function StarReactions({ student }: { student: Student }) {
   return (
     <section aria-labelledby="stars-title" className="rounded-2xl border border-obs-line bg-obs-card p-6">
       <h2 id="stars-title" className="font-sans text-base font-semibold">
-        학생의 별 · 선생님이 봤어
+        학생의 별 · 관측소 신호
       </h2>
       <p className="mt-0.5 text-sm text-obs-sub">
-        최근 {RECENT_DAYS}일 별 {list.length}개 · 확인함 {seen}개 · 반응 {reacted}개. 별을 열면 학생 밤하늘의 그 별에 "선생님이 봤어"가 표시돼요.
+        최근 {RECENT_DAYS}일 별 {list.length}개 · 확인함 {seen}개 · 반응 {reacted}개. 별을 열면 "확인함"으로 남고, 학생 홈에는 별마다가 아니라 "관측소에서 이번 주 별을 봤어" 카드 하나로만 보여요. 반응을 남긴 별은 학생 밤하늘에서 은은하게 반짝여요.
       </p>
       {list.length === 0 ? (
         <p className="mt-4 text-sm text-obs-sub">최근 기록이 없어요.</p>

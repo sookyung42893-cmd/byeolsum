@@ -69,7 +69,7 @@ export interface CheckIn {
   /** 0 ~ 10 */
   intensity: number;
   situation: string;
-  /** 상담사가 관측소에서 이 별을 열어 본 시각 ("선생님이 봤어") */
+  /** 상담사가 관측소에서 이 별을 열어 본 시각 (관측소 "확인함") */
   seenAt?: string;
   /** 상담사의 짧은 반응 (60자까지) */
   reaction?: string;

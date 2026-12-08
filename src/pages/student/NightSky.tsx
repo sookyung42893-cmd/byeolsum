@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { Link, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
-import { ArrowRight, Eye, MessageCircle, Pencil, Plus, Radio, Sparkles, Telescope, Trash2, X } from 'lucide-react';
+import { ArrowRight, Pencil, Plus, Radio, Sparkles, Telescope, Trash2, X } from 'lucide-react';
 import { deleteCheckInConfirm, removeCheckIn } from '../../lib/mutations';
 import { askConfirm } from '../../lib/confirm';
 import { useApp, useCurrentStudent } from '../../context/AppContext';
@@ -156,15 +156,15 @@ function StarCard({ star, onClose, inline = false, together = false }: { star: S
         </div>
       )}
 
-      {/* 선생님이 봤어 (학생 화면에서만) */}
-      {!together && c.seenAt && (
+      {/* 관측소 신호 (학생 화면에서만, 상담사가 반응을 남긴 별만). 별마다 '봤다' 표시는 하지 않는다 */}
+      {!together && c.reaction && (
         <div className="mt-3 rounded-xl bg-[#1E2550] px-3 py-2">
           <p className="flex items-center gap-1.5 text-xs font-medium text-night-star">
-            <Eye aria-hidden="true" className="h-3.5 w-3.5" />
-            선생님이 봤어
+            <Radio aria-hidden="true" className="h-3.5 w-3.5" />
+            관측소 신호 · {teacherName(db, db.students.find((s) => s.id === c.studentId)?.counselorId ?? null)}
           </p>
-          {c.reaction && <p className="mt-1 text-night-text">“{c.reaction}”</p>}
-          <p className="mt-1 text-[11px] leading-relaxed text-night-sub">선생님 반응은 실시간이 아니야. 급할 땐 도움 받기를 눌러줘.</p>
+          <p className="mt-1 text-night-text">“{c.reaction}”</p>
+          <p className="mt-1 text-[11px] leading-relaxed text-night-sub">관측소 신호는 실시간이 아니야. 급할 땐 도움 받기를 눌러줘.</p>
         </div>
       )}
 
@@ -196,6 +196,12 @@ function StarCard({ star, onClose, inline = false, together = false }: { star: S
       )}
     </div>
   );
+}
+
+/** 가는 4갈래 빛 (관측소 신호가 온 별 위에) */
+function glintPath(cx: number, cy: number, r: number): string {
+  const w = r * 0.12;
+  return `M ${cx} ${cy - r} Q ${cx + w} ${cy - w} ${cx + r} ${cy} Q ${cx + w} ${cy + w} ${cx} ${cy + r} Q ${cx - w} ${cy + w} ${cx - r} ${cy} Q ${cx - w} ${cy - w} ${cx} ${cy - r} Z`;
 }
 
 /** 다섯 갈래 별 path (용기의 별) */
@@ -442,43 +448,87 @@ function PlanetProgress() {
   );
 }
 
-/** 새 상담사 반응 알림 (학생 홈 오른쪽) */
-function ReactionCard({ student, onShow }: { student: Student; onShow: (checkInId: string) => boolean }) {
+/** 상담사 이름을 학생에게 보여줄 때: "이윤슬 상담사" → "이윤슬 선생님" */
+function teacherName(db: ReturnType<typeof useApp>['db'], counselorId: string | null) {
+  const name = db.accounts.find((a) => a.id === counselorId)?.displayName ?? '';
+  if (!name) return '선생님';
+  return name.endsWith(' 상담사') ? `${name.slice(0, -4)} 선생님` : `${name} 선생님`;
+}
+
+/**
+ * 관측소 신호 카드 (학생 홈 오른쪽).
+ * 별마다 "봤다" 표시를 붙이지 않고 여기 하나로 모은다: "관측소에서 이번 주 별을 봤어" + 신호(반응) 개수.
+ * 누르면 신호가 있는 별을 차례대로 보여준다.
+ */
+function ObservatoryCard({ student, weekStars, onShow }: { student: Student; weekStars: CheckIn[]; onShow: (checkInId: string) => boolean }) {
   const { db, updateDb } = useApp();
+  const [step, setStep] = useState<number | null>(null);
   const [shown, setShown] = useState<CheckIn | null>(null);
-  const list = unreadReactions(db, student.id);
-  // 이번 주 밤하늘에 없는 별(일주일보다 오래된 별)은 카드 안에서 바로 보여주고 읽음으로
-  const showHere = (c: CheckIn) => {
-    if (onShow(c.id)) return;
+  const unread = unreadReactions(db, student.id);
+  const seenThisWeek = weekStars.some((c) => c.seenAt);
+  // 신호가 있는 별: 이번 주 별 중 반응이 있는 것 + 아직 안 읽은 지난 신호 (시간순)
+  const signals = [...new Map([...weekStars.filter((c) => c.reaction), ...unread].map((c) => [c.id, c])).values()].sort((a, b) =>
+    a.timestamp.localeCompare(b.timestamp),
+  );
+  if (!seenThisWeek && signals.length === 0) return null;
+
+  const show = (i: number) => {
+    const c = signals[i];
+    if (!c) return;
+    setStep(i);
+    if (onShow(c.id)) {
+      setShown(null);
+      return;
+    }
+    // 이번 주 밤하늘에 없는 별은 카드 안에서 바로 보여주고 읽음으로
     setShown(c);
     const at = new Date().toISOString();
     updateDb((d) => ({ ...d, checkIns: d.checkIns.map((x) => (x.id === c.id ? { ...x, reactionReadAt: at } : x)) }));
   };
-  if (list.length === 0 && !shown) return null;
+
   return (
-    <section aria-labelledby="reaction-title" className="rounded-2xl border border-night-star/50 bg-night-card p-5">
-      <h2 id="reaction-title" className="flex items-center gap-2 font-sans text-base font-medium text-night-text">
-        <MessageCircle aria-hidden="true" className="h-4 w-4 text-night-star" />
-        {list.length ? `선생님이 별 ${list.length}개에 반응했어` : '선생님 반응'}
+    <section aria-labelledby="signal-title" className="rounded-2xl border border-night-star/40 bg-night-card p-5">
+      <h2 id="signal-title" className="flex items-center gap-2 font-sans text-base font-medium text-night-text">
+        <Radio aria-hidden="true" className="h-4 w-4 text-night-star" />
+        {seenThisWeek ? '관측소에서 이번 주 별을 봤어' : '관측소에서 온 신호'}
       </h2>
-      <ul className="mt-3 space-y-1.5">
-        {list.slice(0, 3).map((c) => (
-          <li key={c.id}>
-            <button type="button" onClick={() => showHere(c)} className="w-full rounded-xl bg-night-bg/60 px-3 py-2 text-left text-sm hover:bg-night-line/50">
-              <span className="block text-xs text-night-sub">
-                {formatDate(c.timestamp)} · {emotionLabel(c)}
-              </span>
-              <span className="mt-0.5 block text-night-text">별을 눌러서 보기</span>
+      {signals.length > 0 && (
+        <>
+          <p className="mt-1 text-sm text-night-star">신호 {unread.length || signals.length}개 {unread.length ? '도착' : ''}</p>
+          {step === null ? (
+            <button type="button" onClick={() => show(0)} className="mt-3 w-full rounded-xl bg-night-star/15 px-3 py-2.5 text-sm font-medium text-night-text hover:bg-night-star/25">
+              신호 보기
             </button>
-          </li>
-        ))}
-      </ul>
-      {shown && (
-        <p className="mt-2 rounded-xl bg-[#1E2550] px-3 py-2 text-sm text-night-text">
-          <span className="block text-xs text-night-star">{formatDate(shown.timestamp)} {emotionLabel(shown)} · 선생님이 봤어</span>“{shown.reaction}”
-        </p>
+          ) : (
+            <div className="mt-3 flex items-center gap-2">
+              <span className="text-xs tabular-nums text-night-sub">
+                {step + 1} / {signals.length}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-xs text-night-sub">
+                {formatDate(signals[step].timestamp)} · {emotionLabel(signals[step])}
+              </span>
+              {step + 1 < signals.length ? (
+                <button type="button" onClick={() => show(step + 1)} className="rounded-lg bg-night-star/15 px-3 py-1.5 text-xs font-medium text-night-text hover:bg-night-star/25">
+                  다음 신호
+                </button>
+              ) : (
+                <button type="button" onClick={() => show(0)} className="rounded-lg px-3 py-1.5 text-xs text-night-sub hover:text-night-text">
+                  처음부터
+                </button>
+              )}
+            </div>
+          )}
+          {shown && (
+            <p className="mt-2 rounded-xl bg-[#1E2550] px-3 py-2 text-sm text-night-text">
+              <span className="block text-xs text-night-star">
+                관측소 신호 · {teacherName(db, student.counselorId)} · {formatDate(shown.timestamp)} {emotionLabel(shown)}
+              </span>
+              “{shown.reaction}”
+            </p>
+          )}
+        </>
       )}
-      <p className="mt-3 text-[11px] leading-relaxed text-night-sub">선생님 반응은 실시간이 아니야. 급할 땐 도움 받기를 눌러줘.</p>
+      <p className="mt-3 text-[11px] leading-relaxed text-night-sub">관측소 신호는 실시간이 아니야. 급할 땐 도움 받기를 눌러줘.</p>
     </section>
   );
 }
@@ -697,7 +747,7 @@ export function NightSkyView({ student, together = false, welcomeBack = false }:
                   tabIndex={0}
                   role="button"
                   aria-pressed={selected}
-                  aria-label={`${emotionLabel(c)}, 강도 ${c.intensity}${uses.length ? `, 망원경 관측 ${uses.length}번` : ''}${!together && c.seenAt ? ', 선생님이 봤어' : ''}, ${formatDateTime(c.timestamp)}`}
+                  aria-label={`${emotionLabel(c)}, 강도 ${c.intensity}${uses.length ? `, 망원경 관측 ${uses.length}번` : ''}${!together && c.reaction ? ', 관측소 신호 있음' : ''}, ${formatDateTime(c.timestamp)}`}
                   className="sky-star cursor-pointer"
                   style={{ '--focus-color': color } as CSSProperties}
                   onMouseEnter={() => setHoverStarId(c.id)}
@@ -720,13 +770,15 @@ export function NightSkyView({ student, together = false, welcomeBack = false }:
                     delay={((x + y) % 320) / 100}
                     arms={armTints(uses, isAnim ? anim!.use.id : null, drawT)}
                   />
-                  {/* 선생님이 본 별: 오른쪽 위 작은 눈 (학생 화면에서만) */}
-                  {!together && c.seenAt && (
-                    <g aria-hidden="true" transform={`translate(${x + Math.max(r * 1.3, 9)} ${y - Math.max(r * 1.3, 9)})`}>
-                      <circle r={6.5} fill="#0B1026" opacity={0.85} />
-                      <path d="M-4.2 0 Q0 -3.6 4.2 0 Q0 3.6 -4.2 0 Z" fill="none" stroke="#F4C979" strokeWidth={1.1} />
-                      <circle r={1.3} fill="#F4C979" />
-                    </g>
+                  {/* 관측소 신호가 온 별: 별 위에 은은한 금빛 4갈래 빛이 천천히 깜빡인다 (아이콘·배지 없음) */}
+                  {!together && c.reaction && (
+                    <path
+                      aria-hidden="true"
+                      className="signal-glint"
+                      style={{ animationDelay: `${-(((x + y) % 300) / 100)}s` }}
+                      d={glintPath(x, y, Math.max(r * 2.2, 11))}
+                      fill="#F4C979"
+                    />
                   )}
                 </g>
               );
@@ -786,8 +838,9 @@ export function NightSkyView({ student, together = false, welcomeBack = false }:
 
       <aside className="w-full shrink-0 space-y-6 pt-2 md:w-[30%] md:min-w-[15rem] md:max-w-sm">
         {!together && (
-          <ReactionCard
+          <ObservatoryCard
             student={student}
+            weekStars={checkIns}
             onShow={(id) => {
               if (!stars.some((s) => s.c.id === id)) return false;
               setSelectedWord(null);
