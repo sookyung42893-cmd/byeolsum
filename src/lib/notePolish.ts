@@ -79,8 +79,9 @@ export interface PolishPiece {
 export function markNewWords(original: string, polished: string): PolishPiece[] {
   const orig = original.replace(/\s+/g, '');
   const origNumbers = new Set(original.match(/\d+/g) ?? []);
-  return polished.split(/(\s+)/).map((tok) => {
-    if (!tok.trim()) return { text: tok, isNew: false };
+  // 띄어쓰기와 괄호·쉼표·가운뎃점·쌍점에서 끊어 낱말 단위로 비교한다
+  return polished.split(/(\s+|[(),·:])/).map((tok) => {
+    if (!tok || !tok.trim() || /^[(),·:]$/.test(tok)) return { text: tok, isNew: false };
     const nums = tok.match(/\d+/g);
     if (nums) return { text: tok, isNew: nums.some((n) => !origNumbers.has(n)) };
     if (/\[[^\]]+\]/.test(tok)) return { text: tok, isNew: false };
