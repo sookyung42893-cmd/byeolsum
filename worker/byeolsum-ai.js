@@ -9,6 +9,7 @@
  *  - Text      MODEL              : OpenRouter 모델 ID (2단계에서 정함. ":free" 모델은 거절)
  *  - KV 바인딩  RATE_LIMIT         : 하루 횟수 제한용 KV namespace
  *  - (선택) Text ALLOWED_ORIGIN    : 허용할 사이트. 비우면 https://sookyung42893-cmd.github.io
+ *  - (선택) Text DISABLED_MODES     : 모든 기기에서 끌 기능 (쉼표로). 예: "note-polish" 또는 "emotion-words,note-polish"
  *
  * 요청 (POST, JSON)
  *  { "mode": "emotion-words" | "note-polish", "input": "...", "choices": ["..."]? , "hint": "..."? }
@@ -88,6 +89,14 @@ function corsHeaders(origin) {
   };
 }
 
+/** 서버에서 끈 기능 목록 */
+function disabledModes(env) {
+  return String(env.DISABLED_MODES || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
 /** 오늘 날짜(한국 시간) — 하루 횟수는 한국 자정에 새로 센다 */
 function todayKST() {
   return new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
@@ -121,6 +130,7 @@ export default {
           hasModel: Boolean(env.MODEL),
           modelAllowed: Boolean(env.MODEL) && !String(env.MODEL).endsWith(':free'),
           hasRateLimit: Boolean(env.RATE_LIMIT),
+          disabledModes: disabledModes(env),
           allowedOrigin: allowed,
         },
         200,
@@ -145,6 +155,8 @@ export default {
 
     const mode = MODES[body?.mode];
     if (!mode) return json({ ok: false, error: 'bad-mode' }, 400, origin);
+    // 서버 스위치: 여기서 끈 기능은 어느 기기에서도 쓸 수 없다 (앱은 조용히 기존 방식으로)
+    if (disabledModes(env).includes(body.mode)) return json({ ok: false, error: 'mode-disabled' }, 503, origin);
     const input = typeof body.input === 'string' ? body.input.trim() : '';
     if (!input) return json({ ok: false, error: 'empty-input' }, 400, origin);
     if (input.length > mode.maxInput) return json({ ok: false, error: 'input-too-long', max: mode.maxInput }, 413, origin);

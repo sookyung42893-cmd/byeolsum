@@ -1,3 +1,5 @@
+import type { DB } from '../types';
+
 /**
  * AI 중계 서버(Cloudflare Worker) 부르기.
  * - 앱에는 API 키가 없다. 키는 Worker 안에만 있고, Worker는 별숨 사이트(github.io)에서 온 요청만 받는다.
@@ -9,6 +11,14 @@
 export const AI_ENDPOINT = 'https://byeolsum-ai.sookyung42893-32f.workers.dev/';
 
 export type AiMode = 'emotion-words' | 'note-polish';
+
+export type AiFeature = 'emotionWords' | 'notePolish';
+
+/** 상담사의 AI 설정 (정한 적 없으면 둘 다 켜짐) */
+export function aiSettingsOf(db: DB, counselorId: string | null | undefined): Record<AiFeature, boolean> {
+  const s = counselorId ? db.accounts.find((a) => a.id === counselorId)?.aiSettings : undefined;
+  return { emotionWords: s?.emotionWords ?? true, notePolish: s?.notePolish ?? true };
+}
 
 /** 중계 서버에 보내고 모델 답(글)만 받는다. 실패·시간 초과면 null (화면은 조용히 기존 방식으로) */
 export async function callAI(mode: AiMode, payload: Record<string, unknown>, timeoutMs: number): Promise<string | null> {

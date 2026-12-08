@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Lock, Moon, Pencil, RotateCcw, Sparkles, Telescope, Trash2 } from 'lucide-react';
 import BodyMap from '../../components/BodyMap';
 import EmotionWordHelper from '../../components/student/EmotionWordHelper';
+import { aiSettingsOf } from '../../lib/ai';
 import { VisibleToCounselor } from './PlanetMissions';
 import { askConfirm } from '../../lib/confirm';
 import { ArrivedLetter, LETTER_ARRIVAL_INTENSITY, letterFor } from './Letters';
@@ -392,7 +393,8 @@ function CheckInForm({ editTarget }: { editTarget?: CheckIn }) {
             </Step>
 
             <Step n={3} title="어떤 감정이야?">
-              {/* 감정 단어 도우미: 맨 위. AI가 고른 단어는 아래 목록에서도 같은 단어가 선택된다 */}
+              {/* 감정 단어 도우미: 맨 위. AI가 고른 단어는 아래 목록에서도 같은 단어가 선택된다. 담당 상담사가 끄면 안 보인다 */}
+              {aiSettingsOf(db, student.counselorId).emotionWords && (
               <EmotionWordHelper
                 memo={situation}
                 info={info ?? null}
@@ -404,6 +406,7 @@ function CheckInForm({ editTarget }: { editTarget?: CheckIn }) {
                   setCustomText('');
                 }}
               />
+              )}
 
               {info ? (
                 <div className="mt-4 space-y-4">

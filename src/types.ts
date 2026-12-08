@@ -35,6 +35,8 @@ export interface Account {
   studentId?: string;
   /** role이 counselor일 때, 학생이 가입하며 입력하는 초대 코드 */
   inviteCode?: string;
+  /** role이 counselor일 때, AI 기능 켜기·끄기 (없으면 둘 다 켜짐). 담당 학생 화면도 이 설정을 따른다 */
+  aiSettings?: { emotionWords: boolean; notePolish: boolean };
   createdAt: string;
   /** 예시 데이터로 들어간 계정 */
   demo?: boolean;

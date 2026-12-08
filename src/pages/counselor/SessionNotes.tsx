@@ -11,6 +11,7 @@ import type { SessionNote, Student } from '../../types';
 import PrintSheet, { PrintSection } from './PrintSheet';
 import PolishPanel from './PolishPanel';
 import { POLISH_MAX, polishNote } from '../../lib/notePolish';
+import { aiSettingsOf } from '../../lib/ai';
 
 type FieldKey = (typeof NOTE_FIELDS)[number]['key'];
 interface PolishState {
@@ -46,6 +47,8 @@ export default function SessionNotes({ student }: { student: Student }) {
   const { db, updateDb, session } = useApp();
   const account = useCurrentAccount()!;
   const [polish, setPolish] = useState<PolishState | null>(null);
+  // 관측소 'AI 설정'에서 끄면 다듬기 버튼이 안 보인다
+  const polishOn = aiSettingsOf(db, account.id).notePolish;
   const [newestFirst, setNewestFirst] = useState(true);
   const notes = db.sessionNotes
     .filter((n) => n.studentId === student.id)
@@ -74,7 +77,7 @@ export default function SessionNotes({ student }: { student: Student }) {
    * 상담사 로그인일 때만 부른다.
    */
   const runPolish = async (key: FieldKey) => {
-    if (session?.role !== 'counselor' || !draft) return;
+    if (session?.role !== 'counselor' || !draft || !polishOn) return;
     const original = draft[key].trim();
     if (!original || original.length > POLISH_MAX) return;
     setPolish({ key, original, status: 'loading' });
@@ -271,6 +274,7 @@ export default function SessionNotes({ student }: { student: Student }) {
                 <label htmlFor={`${baseId}-${f.key}`} className="text-sm font-semibold">
                   {f.label}
                 </label>
+                {polishOn && (
                 <button
                   type="button"
                   onClick={() => runPolish(f.key)}
@@ -281,6 +285,7 @@ export default function SessionNotes({ student }: { student: Student }) {
                   {polish?.key === f.key && polish.status === 'loading' ? <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" /> : <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />}
                   문장으로 다듬기
                 </button>
+                )}
               </div>
               <textarea
                 id={`${baseId}-${f.key}`}

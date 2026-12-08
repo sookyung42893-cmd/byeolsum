@@ -8,6 +8,7 @@ import { formatDate, relativeDays } from '../lib/dates';
 import StatusBadge from '../components/StatusBadge';
 import { stationOfSession } from '../data/planets';
 import { CrisisCenter } from '../pages/counselor/Crisis';
+import AiSettings from '../pages/counselor/AiSettings';
 
 function InviteCode({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
@@ -77,6 +78,7 @@ export default function CounselorLayout() {
         </div>
         <div className="flex items-center gap-6 text-sm text-obs-sub">
           {account.inviteCode && <InviteCode code={account.inviteCode} />}
+          <AiSettings />
           <span>오늘 {formatDate(Date.now())}</span>
           <span className="text-obs-text">{account.displayName}</span>
           <button

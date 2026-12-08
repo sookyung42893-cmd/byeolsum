@@ -49,6 +49,7 @@ function keptAccounts(old: Partial<DB> | undefined, seedAccounts: Account[]): { 
       displayName: a.displayName ?? a.username,
       createdAt: a.createdAt ?? now,
       ...(a.role === 'counselor' && a.inviteCode ? { inviteCode: a.inviteCode } : {}),
+      ...(a.role === 'counselor' && a.aiSettings ? { aiSettings: a.aiSettings } : {}),
     };
     if (a.role === 'student') {
       const s = oldStudents.find((x) => x?.id === a.studentId);

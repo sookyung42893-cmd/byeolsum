@@ -10,6 +10,8 @@
   "vars": {
     "ALLOWED_ORIGIN": "https://sookyung42893-cmd.github.io",
     // OpenRouter 모델 ID (":free" 모델은 Worker가 거절). 바꾸려면 이 값만 고치고 다시 deploy
-    "MODEL": "anthropic/claude-haiku-5.5"
+    "MODEL": "anthropic/claude-haiku-5.5",
+    // 모든 기기에서 끌 기능 (쉼표로). 예: "note-polish" 또는 "emotion-words,note-polish". 비우면 둘 다 켜짐
+    "DISABLED_MODES": ""
   }
 }
