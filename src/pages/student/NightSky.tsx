@@ -198,12 +198,6 @@ function StarCard({ star, onClose, inline = false, together = false }: { star: S
   );
 }
 
-/** 가는 4갈래 빛 (관측소 신호가 온 별 위에) */
-function glintPath(cx: number, cy: number, r: number): string {
-  const w = r * 0.12;
-  return `M ${cx} ${cy - r} Q ${cx + w} ${cy - w} ${cx + r} ${cy} Q ${cx + w} ${cy + w} ${cx} ${cy + r} Q ${cx - w} ${cy + w} ${cx - r} ${cy} Q ${cx - w} ${cy - w} ${cx} ${cy - r} Z`;
-}
-
 /** 다섯 갈래 별 path (용기의 별) */
 function courageStarPath(cx: number, cy: number, r: number): string {
   const pts = Array.from({ length: 10 }, (_, i) => {
@@ -770,15 +764,25 @@ export function NightSkyView({ student, together = false, welcomeBack = false }:
                     delay={((x + y) % 320) / 100}
                     arms={armTints(uses, isAnim ? anim!.use.id : null, drawT)}
                   />
-                  {/* 관측소 신호가 온 별: 별 위에 은은한 금빛 4갈래 빛이 천천히 깜빡인다 (아이콘·배지 없음) */}
+                  {/* 관측소 신호가 온 별: 별 아래로 작은 금빛 별가루가 천천히 떨어진다 (별 모양은 그대로, 아이콘·배지 없음) */}
                   {!together && c.reaction && (
-                    <path
-                      aria-hidden="true"
-                      className="signal-glint"
-                      style={{ animationDelay: `${-(((x + y) % 300) / 100)}s` }}
-                      d={glintPath(x, y, Math.max(r * 2.2, 11))}
-                      fill="#F4C979"
-                    />
+                    <g aria-hidden="true">
+                      {[
+                        [-3, 0, 1.3],
+                        [2.5, 0.9, 1],
+                        [0.5, 1.8, 1.2],
+                      ].map(([dx, delay, size], i) => (
+                        <circle
+                          key={i}
+                          className="star-dust"
+                          cx={x + dx}
+                          cy={y + Math.max(r * 0.9, 6) + i * 4}
+                          r={size}
+                          fill="#F4C979"
+                          style={{ animationDelay: `${delay - ((x + y) % 100) / 100}s` }}
+                        />
+                      ))}
+                    </g>
                   )}
                 </g>
               );

@@ -437,26 +437,27 @@
   }
 }
 
-/* 관측소 신호가 온 별: 은은한 금빛 4갈래 빛이 2~3초 주기로 천천히 깜빡인다 */
-.signal-glint {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: signal-glint 2.6s ease-in-out infinite;
+/* 관측소 신호가 온 별: 작은 금빛 별가루가 아래로 천천히 떨어지며 사라진다 (2.8초 주기) */
+.star-dust {
+  opacity: 0;
+  animation: star-dust 2.8s ease-in infinite;
 }
-@keyframes signal-glint {
-  0%,
+@keyframes star-dust {
+  0% {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  25% {
+    opacity: 0.85;
+  }
   100% {
-    opacity: 0.12;
-    transform: scale(0.85);
-  }
-  50% {
-    opacity: 0.55;
-    transform: scale(1);
+    opacity: 0;
+    transform: translateY(9px);
   }
 }
-/* 움직임을 줄이는 설정이면 깜빡이지 않고 살짝 밝게만 */
+/* 움직임을 줄이는 설정이면 떨어지지 않고 별 아래에 희미하게 머문다 */
 @media (prefers-reduced-motion: reduce) {
-  .signal-glint {
+  .star-dust {
     animation: none;
     opacity: 0.4;
   }
