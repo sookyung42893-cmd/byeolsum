@@ -48,6 +48,9 @@ const MODES = {
       '상담사가 키워드나 짧은 메모로 적은 내용을 상담 기록 문체(간결한 서술형, 개조식 허용)로만 정리한다.',
       '원문에 없는 새로운 사실, 해석, 진단, 평가, 추측, 조언을 절대 추가하지 않는다.',
       '원문에 없는 사람, 장소, 숫자, 날짜를 만들지 않는다.',
+      '원문의 줄임말·호칭·고유한 표현(예: 쌤, 단톡방)은 다른 말로 바꾸지 말고 그대로 쓴다.',
+      '누가 무엇을 했는지 원문에 분명하지 않으면 주어나 행위자를 새로 정하지 말고 원문 표현을 그대로 살린다.',
+      '내용을 바꾸지 말고 조사·어미·문장 연결만 보완한다. 확실하지 않으면 원문 그대로 둔다.',
       '[학생], [날짜], [아이디] 같은 대괄호 자리표시는 글자 그대로 둔다.',
       '정리한 기록 문장만 출력한다. 머리말, 설명, 따옴표는 쓰지 않는다.',
     ].join('\n'),
@@ -86,10 +89,23 @@ export default {
 
     // 상태 확인 (브라우저 주소창으로 열 수 있게 Origin 검사 없음, 설정 여부만)
     if (request.method === 'GET' && url.pathname === '/health') {
+      const key = String(env.OPENROUTER_API_KEY || '').trim();
+      // ?check=1 이면 OpenRouter에 이 키가 유효한지 물어보고 상태 숫자만 알려준다 (키·응답 내용은 내보내지 않음)
+      let keyCheck;
+      if (url.searchParams.get('check') === '1' && key) {
+        try {
+          const r = await fetch('https://openrouter.ai/api/v1/key', { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(10_000) });
+          keyCheck = r.status;
+        } catch {
+          keyCheck = 'unreachable';
+        }
+      }
       return json(
         {
           ok: true,
-          hasKey: Boolean(env.OPENROUTER_API_KEY),
+          hasKey: Boolean(key),
+          keyLooksRight: key.startsWith('sk-or-'),
+          ...(keyCheck !== undefined ? { keyCheck } : {}),
           hasModel: Boolean(env.MODEL),
           modelAllowed: Boolean(env.MODEL) && !String(env.MODEL).endsWith(':free'),
           hasRateLimit: Boolean(env.RATE_LIMIT),
@@ -149,7 +165,8 @@ export default {
       upstream = await fetch(OPENROUTER_URL, {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${env.OPENROUTER_API_KEY}`, // 키는 여기서만 붙는다
+          // 키는 여기서만 붙는다. 붙여넣을 때 섞인 앞뒤 공백·줄바꿈은 지운다
+          Authorization: `Bearer ${String(env.OPENROUTER_API_KEY).trim()}`,
           'Content-Type': 'application/json',
           'HTTP-Referer': allowed,
           'X-Title': 'byeolsum',
@@ -157,7 +174,9 @@ export default {
         body: JSON.stringify({
           model: env.MODEL,
           max_tokens: mode.maxTokens,
-          temperature: 0.3,
+          temperature: 0.2,
+          // 답 전에 보이지 않게 '생각'하느라 토큰 한도를 다 쓰지 않도록 생각 단계는 끈다
+          reasoning: { enabled: false },
           messages: [
             { role: 'system', content: mode.system },
             { role: 'user', content: user },
@@ -173,7 +192,11 @@ export default {
     if (!upstream.ok) return json({ ok: false, error: 'upstream-error', status: upstream.status }, 502, origin);
     const data = await upstream.json().catch(() => null);
     const output = data?.choices?.[0]?.message?.content;
-    if (typeof output !== 'string' || !output.trim()) return json({ ok: false, error: 'empty-output' }, 502, origin);
+    if (typeof output !== 'string' || !output.trim()) {
+      // 내용은 내보내지 않고, 왜 비었는지(끝난 이유 · 생각 토큰 여부)만 알려준다
+      const c = data?.choices?.[0];
+      return json({ ok: false, error: 'empty-output', finish: c?.finish_reason ?? null, reasoning: Boolean(c?.message?.reasoning), contentType: Array.isArray(c?.message?.content) ? 'array' : typeof c?.message?.content }, 502, origin);
+    }
 
     return json({ ok: true, output: output.trim(), remaining: mode.perDay - used - 1 }, 200, origin);
   },

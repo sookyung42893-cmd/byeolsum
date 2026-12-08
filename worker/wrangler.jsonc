@@ -8,7 +8,8 @@
   // 하루 횟수 제한 저장소 (코드에서 env.RATE_LIMIT)
   "kv_namespaces": [{ "binding": "RATE_LIMIT", "id": "a51f220369de44aeafe8c320f8eba15b" }],
   "vars": {
-    "ALLOWED_ORIGIN": "https://sookyung42893-cmd.github.io"
-    // MODEL은 2단계에서 정한다 (OpenRouter 모델 ID, ":free" 제외)
+    "ALLOWED_ORIGIN": "https://sookyung42893-cmd.github.io",
+    // OpenRouter 모델 ID (":free" 모델은 Worker가 거절). 바꾸려면 이 값만 고치고 다시 deploy
+    "MODEL": "anthropic/claude-haiku-5.5"
   }
 }
