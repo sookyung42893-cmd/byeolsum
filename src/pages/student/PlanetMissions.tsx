@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import TrustedContactsEditor from '../../components/student/TrustedContacts';
 import { AssessmentForm } from './Onboarding';
-import { ArrowLeft, ArrowRight, Check, CornerDownRight, Eye, HeartPulse, Lock, RotateCcw } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, CornerDownRight, Eye, HeartPulse, Images, Lock, RotateCcw } from 'lucide-react';
 import { useApp, useCurrentStudent } from '../../context/AppContext';
 import { HEART_EXPERIMENT_ID, PLANETS, missionsOfPlanet, planetById, planetIntro, sessionOfPlanet } from '../../data/planets';
 import {
@@ -470,6 +470,21 @@ export default function PlanetMissionsPage() {
           )}
         </div>
       </section>
+
+      {/* 별빛 행성(8회기): 지금까지의 엽서를 처음부터 차례로 */}
+      {id === 6 && open && db.postcards.some((p) => p.studentId === student.id) && (
+        <Link
+          to="/student/postcards?replay=1"
+          className="flex items-center gap-3 rounded-2xl border border-[#E3D3FF]/40 bg-night-card px-5 py-4 text-night-text hover:bg-night-line/50"
+        >
+          <Images aria-hidden="true" className="h-5 w-5 text-[#E3D3FF]" />
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium">지금까지의 엽서 다시 보기</span>
+            <span className="block text-sm text-night-sub">첫 회기부터 남긴 밤하늘 엽서를 차례로 넘겨 봐</span>
+          </span>
+          <ArrowRight aria-hidden="true" className="h-4 w-4 text-night-sub" />
+        </Link>
+      )}
 
       <section aria-labelledby="missions-title">
         <h2 id="missions-title" className="sr-only">

@@ -1,4 +1,4 @@
-import { BookOpen, Flag, Mail, Map, Moon, type LucideIcon } from 'lucide-react';
+import { BookOpen, Flag, Images, Mail, Map, Moon, type LucideIcon } from 'lucide-react';
 
 /**
  * 학생 메뉴 정의. 사이드 메뉴(지금)와 나중에 만들 모바일 하단 탭이 같은 목록을 쓴다.
@@ -16,6 +16,7 @@ export const STUDENT_NAV: StudentNavItem[] = [
   { to: '/student/map', label: '항해 지도', icon: Map, also: ['/student/planet', '/student/practice', '/student/courage'] },
   { to: '/student/challenge', label: '도전 미션', icon: Flag },
   { to: '/student/codex', label: '탐사 도감', icon: BookOpen },
+  { to: '/student/postcards', label: '엽서함', icon: Images },
   { to: '/student/letters', label: '별빛편지', icon: Mail },
 ];
 

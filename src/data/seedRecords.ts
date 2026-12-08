@@ -1,4 +1,4 @@
-import type { CaseFormulation, SessionNote } from '../types';
+import type { CaseFormulation, ConstellationName, Postcard, PostcardStar, SessionNote } from '../types';
 import { stationOfSession } from './planets';
 import { toDateKey } from '../lib/dates';
 
@@ -103,5 +103,49 @@ export function seedRecordsForA(studentId: string, counselorId: string, sessionA
     { id: `${studentId}-cf-4`, studentId, counselorId, session: 4, savedAt: iso(sessionAt(4) + 3 * 3600_000), fields: v4 },
   ];
 
-  return { sessionNotes, caseFormulations };
+  // 회기에서 지은 별자리 이름 2개 (이번 주에도 나타나는 별자리) — 이번 주 새 별자리(억울함)는 이름 없음
+  const constellationNames: ConstellationName[] = [
+    { word: '무시당한 느낌', name: '단톡방 자리', session: 2, at: iso(sessionAt(2) + 2 * 3600_000) },
+    { word: '화남', name: '월요병 자리', session: 3, at: iso(sessionAt(3) + 2 * 3600_000) },
+  ];
+
+  // 엽서 3장 (1~3회기): 그 주의 밤하늘을 남긴 축소판
+  const s = (word: string, valence: number, arousal: number, intensity: number): PostcardStar => ({ word, valence, arousal, intensity });
+  const card = (n: number, stars: PostcardStar[], constellations: Postcard['constellations'], courage: number, memorable?: { word: string; situation: string; daysBefore: number }): Postcard => ({
+    id: `${studentId}-pc-${n}`,
+    studentId,
+    session: n,
+    date: toDateKey(sessionAt(n)),
+    stars,
+    constellations,
+    courage,
+    memorable: memorable && { word: memorable.word, situation: memorable.situation, date: iso(sessionAt(n) - memorable.daysBefore * 86400_000) },
+    createdAt: iso(sessionAt(n) + 3600_000),
+  });
+  const postcards: Postcard[] = [
+    card(1, [s('짜증', -0.45, 0.55, 6), s('짜증', -0.3, 0.4, 5), s('재미있음', 0.55, 0.5, 6), s('열받음', -0.6, 0.7, 8), s('차분함', 0.45, -0.45, 3), s('서러움', -0.5, -0.35, 5)], [{ word: '짜증' }], 0, {
+      word: '재미있음',
+      situation: '체육시간에 골 넣음',
+      daysBefore: 3,
+    }),
+    card(
+      2,
+      [s('무시당한 느낌', -0.4, 0.35, 7), s('억울함', -0.55, 0.6, 8), s('무시당한 느낌', -0.28, 0.5, 6), s('화남', -0.65, 0.45, 7), s('신남', 0.5, 0.6, 6), s('서운함', -0.35, 0.25, 5), s('지침', -0.4, -0.5, 4)],
+      [{ word: '무시당한 느낌', name: '단톡방 자리' }],
+      1,
+      { word: '무시당한 느낌', situation: '단톡방에서 내 말만 읽씹당함', daysBefore: 4 },
+    ),
+    card(
+      3,
+      [s('화남', -0.6, 0.5, 7), s('무시당한 느낌', -0.35, 0.4, 6), s('열받음', -0.7, 0.72, 9), s('화남', -0.5, 0.62, 8), s('재미있음', 0.5, 0.45, 5), s('무시당한 느낌', -0.42, 0.28, 7), s('차분함', 0.4, -0.4, 3), s('억울함', -0.5, 0.55, 7)],
+      [
+        { word: '화남', name: '월요병 자리' },
+        { word: '무시당한 느낌', name: '단톡방 자리' },
+      ],
+      0,
+      { word: '열받음', situation: '선생님이 나만 지목해서 혼냄', daysBefore: 2 },
+    ),
+  ];
+
+  return { sessionNotes, caseFormulations, constellationNames, postcards };
 }

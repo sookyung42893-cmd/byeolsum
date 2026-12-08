@@ -655,9 +655,10 @@ function generateStudent(p: Profile, now: number) {
   };
 
   // 상담 기록 예시는 학생 A에게만 (회기 날짜에 맞춰서)
-  const records = p.id === 'stu-a' ? seedRecordsForA(p.id, DEMO_COUNSELOR_ID, sessionAt) : { sessionNotes: [], caseFormulations: [] };
+  const records = p.id === 'stu-a' ? seedRecordsForA(p.id, DEMO_COUNSELOR_ID, sessionAt) : { sessionNotes: [], caseFormulations: [], constellationNames: undefined, postcards: [] };
 
-  return { student, checkIns, strategyUses, meteorSessions, missionProgress, challenges, trustedContacts, consent, assessments, letters, ...records };
+  if (records.constellationNames) (student as Student).constellationNames = records.constellationNames;
+  return { student, checkIns, strategyUses, meteorSessions, missionProgress, challenges, trustedContacts, consent, assessments, letters, sessionNotes: records.sessionNotes, caseFormulations: records.caseFormulations, postcards: records.postcards };
 }
 
 /** 예시 계정 비밀번호 (모두 동일) */
@@ -709,6 +710,7 @@ export function createSeedData(now = Date.now()): DB {
     crisisAlerts: [],
     sessionNotes: [],
     caseFormulations: [],
+    postcards: [],
   };
   for (const p of PROFILES) {
     const g = generateStudent(p, now);
@@ -724,6 +726,7 @@ export function createSeedData(now = Date.now()): DB {
     db.letters.push(...g.letters);
     db.sessionNotes.push(...g.sessionNotes);
     db.caseFormulations.push(...g.caseFormulations);
+    db.postcards.push(...g.postcards);
   }
   // 예시 기록에 있는 위기 신호 (학생 C: 어젯밤 강도 10 연속)를 경보로 남긴다
   return syncCrisisAlerts(db);

@@ -14,6 +14,7 @@ import MeteorPage from './pages/student/Meteor';
 import LettersPage from './pages/student/Letters';
 import ChallengePage from './pages/student/Challenge';
 import CodexPage from './pages/student/Codex';
+import PostcardsPage from './pages/student/Postcards';
 import PlanetMissionsPage from './pages/student/PlanetMissions';
 import CouragePage from './pages/student/Courage';
 import EmotionPartsPage from './pages/student/practice/EmotionParts';
@@ -55,6 +56,7 @@ export default function App() {
             <Route path="practice/manual" element={<VoyageManualPage />} />
             <Route path="challenge" element={<ChallengePage />} />
             <Route path="codex" element={<CodexPage />} />
+            <Route path="postcards" element={<PostcardsPage />} />
             <Route path="letters" element={<LettersPage />} />
           </Route>
           <Route path="/observatory" element={<CounselorLayout />}>

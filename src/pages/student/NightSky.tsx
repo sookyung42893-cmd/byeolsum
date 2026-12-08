@@ -22,6 +22,7 @@ import {
 } from '../../lib/sky';
 import type { Challenge, CheckIn, Student, StrategyUse } from '../../types';
 import { pickedStarOf, unreadReactions, weeklyLines, weeklyReport, weeklyReportOpen } from '../../lib/engagement';
+import { nameOf } from '../../lib/planetarium';
 import { SparkleStar, type ArmTint } from '../../components/Sparkle';
 
 /** viewBox 크기 (그리기 단위. 실제 화면 크기와는 무관하게 늘고 줄어든다) */
@@ -302,7 +303,10 @@ function ConstellationList({
   selectedWord,
   onHover,
   onSelect,
+  names,
 }: {
+  /** 회기에서 지은 별자리 이름 (세부 감정 단어 → 이름) */
+  names: Record<string, string | undefined>;
   items: Constellation[];
   focusWord: string | null;
   selectedWord: string | null;
@@ -332,7 +336,10 @@ function ConstellationList({
                     }`}
                   >
                     <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: color }} />
-                    <span className="min-w-0 flex-1 truncate">{word}자리</span>
+                    <span className="min-w-0 flex-1 truncate">
+                      {names[word] ?? `${word}자리`}
+                      {names[word] && <span className="ml-1.5 text-xs text-night-sub">{word}</span>}
+                    </span>
                     <span className="tabular-nums text-night-sub">· {list.length}</span>
                   </button>
                 </li>
@@ -790,6 +797,23 @@ export function NightSkyView({ student, together = false, welcomeBack = false }:
 
           </svg>
 
+          {/* 회기에서 이름 지은 별자리: 마지막 별 아래에 이름 (HTML이라 작아지지 않음) */}
+          {constellations.map(({ word, list, color }) => {
+            const name = nameOf(student, word);
+            if (!name) return null;
+            const last = list[list.length - 1];
+            return (
+              <span
+                key={word}
+                aria-hidden="true"
+                className="pointer-events-none absolute -translate-x-1/2 whitespace-nowrap rounded-full bg-night-bg/80 px-2 py-0.5 text-[11px] font-medium"
+                style={{ left: `${(last.x / W) * 100}%`, top: `calc(${(last.y / H) * 100}% + 10px)`, color, opacity: dimmed(word) ? 0.25 : 1 }}
+              >
+                {name}
+              </span>
+            );
+          })}
+
           {/* 축 이름: SVG가 줄어도 글자는 최소 11px로 (HTML) */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 text-[11px] font-medium text-[#B8BEE0] md:text-xs">
             <span className="absolute left-1/2 top-1.5 -translate-x-1/2">에너지 높음</span>
@@ -877,6 +901,7 @@ export function NightSkyView({ student, together = false, welcomeBack = false }:
         )}
 
         <ConstellationList
+          names={Object.fromEntries(constellations.map((k) => [k.word, nameOf(student, k.word)]))}
           items={constellations}
           focusWord={focusWord}
           selectedWord={selectedWord}

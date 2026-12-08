@@ -462,3 +462,111 @@
     opacity: 0.4;
   }
 }
+
+/* 회기에서 같이 보기 (플라네타리움) */
+.pl-star-in {
+  animation: pl-star-in 0.6s ease-out both;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes pl-star-in {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.pl-line-draw {
+  stroke-dasharray: 1200;
+  animation: pl-line-draw 0.9s ease-out both;
+}
+@keyframes pl-line-draw {
+  from {
+    stroke-dashoffset: 1200;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+/* 이름 없는 새 별자리: 선이 천천히 밝아졌다 흐려진다 */
+.pl-name-me {
+  animation: pl-name-me 1.8s ease-in-out infinite;
+}
+@keyframes pl-name-me {
+  0%,
+  100% {
+    stroke-opacity: 0.35;
+  }
+  50% {
+    stroke-opacity: 1;
+  }
+}
+.pl-name-tag {
+  animation: pl-name-tag 1.8s ease-in-out infinite;
+}
+@keyframes pl-name-tag {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(244, 201, 121, 0);
+  }
+  50% {
+    box-shadow: 0 0 14px 2px rgba(244, 201, 121, 0.45);
+  }
+}
+/* 별똥별: 하늘을 한 번 가로지른다 */
+.pl-meteor {
+  position: absolute;
+  left: 15%;
+  top: 8%;
+  width: 140px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(255, 142, 114, 0), #ffd2c2);
+  transform: rotate(20deg);
+  animation: pl-meteor 1.1s ease-in both;
+  pointer-events: none;
+}
+@keyframes pl-meteor {
+  from {
+    opacity: 0;
+    translate: 0 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    translate: 55vw 22vw;
+  }
+}
+.pl-courage-pop {
+  animation: pl-courage-pop 0.7s ease-out both;
+}
+@keyframes pl-courage-pop {
+  0% {
+    transform: scale(0.2);
+    filter: drop-shadow(0 0 0 rgba(244, 201, 121, 0));
+  }
+  60% {
+    transform: scale(1.35);
+    filter: drop-shadow(0 0 8px rgba(244, 201, 121, 0.9));
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-star-in,
+  .pl-line-draw,
+  .pl-name-me,
+  .pl-name-tag,
+  .pl-courage-pop {
+    animation: none;
+  }
+  .pl-meteor {
+    display: none;
+  }
+}

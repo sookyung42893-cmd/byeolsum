@@ -53,7 +53,7 @@ export function StudentBottomNav() {
         aria-label="학생 메뉴"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-night-line bg-night-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       >
-        <ul className="grid grid-cols-5">
+        <ul className="grid grid-cols-6">
           {STUDENT_NAV.map((item) => {
             const active = isNavActive(item, pathname);
             const Icon = item.icon;

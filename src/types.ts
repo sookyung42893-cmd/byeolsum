@@ -26,6 +26,17 @@ export interface Student {
   pickedStar?: { checkInId: string; at: string };
   /** 상담사가 "회기에서 같이 보기"를 연 회기들 (회기노트 "밤하늘 같이 봄" 자동 체크용) */
   skyTogetherSessions?: number[];
+  /** 회기에서 학생이 지은 별자리 이름 (같은 세부 감정 단어 기준, 12자까지). 나중에 바꿀 수 있다 */
+  constellationNames?: ConstellationName[];
+}
+
+export interface ConstellationName {
+  /** 별자리를 이루는 세부 감정 단어 */
+  word: string;
+  name: string;
+  /** 이름을 지은 회기 */
+  session: number;
+  at: string;
 }
 
 export type Role = 'student' | 'counselor';
@@ -299,8 +310,34 @@ export interface CaseFormulation {
   fields: Record<FormulationKey, string>;
 }
 
+/** 엽서 속 별 하나 (그때의 밤하늘을 그대로 남긴 축소판용. 원래 기록을 지워도 엽서는 남는다) */
+export interface PostcardStar {
+  valence: number;
+  arousal: number;
+  intensity: number;
+  word: string;
+}
+
+/**
+ * 이번 주 밤하늘 엽서: 회기를 마칠 때 한 장씩 저장된다. 앱 안에서만 보관 (이미지로 내려받기 없음).
+ */
+export interface Postcard {
+  id: string;
+  studentId: string;
+  session: number;
+  /** YYYY-MM-DD */
+  date: string;
+  stars: PostcardStar[];
+  /** 이 엽서의 별자리 (이름을 지었으면 이름) */
+  constellations: { word: string; name?: string }[];
+  courage: number;
+  /** 학생이 고른 "제일 기억나는 별" */
+  memorable?: { word: string; situation: string; date: string };
+  createdAt: string;
+}
+
 /** 저장 형식 버전. 바뀌면 저장된 데이터를 모두 지우고 새 예시 데이터로 채운다 (6: 8회기 · 정거장 7곳) */
-export const DB_VERSION = 12;
+export const DB_VERSION = 13;
 
 export interface DB {
   version: typeof DB_VERSION;
@@ -321,6 +358,8 @@ export interface DB {
   sessionNotes: SessionNote[];
   /** 상담사 전용: 사례개념화 버전들 */
   caseFormulations: CaseFormulation[];
+  /** 이번 주 밤하늘 엽서 */
+  postcards: Postcard[];
 }
 
 export type Session =
