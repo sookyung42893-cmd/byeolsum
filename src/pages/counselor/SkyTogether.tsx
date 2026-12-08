@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, Pause, Pencil, Play, RotateCcw, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Heart, Pause, Pencil, Play, RotateCcw, Sparkles, X } from 'lucide-react';
 import { useApp, useCurrentAccount } from '../../context/AppContext';
 import StarField from '../../components/StarField';
 import { SKY_H, SKY_W, skyX, skyY } from '../../components/MiniSky';
@@ -11,7 +11,7 @@ import { spreadPoints, starOpacity, starRadius } from '../../lib/sky';
 import { formatDate, formatDateTime } from '../../lib/dates';
 import { NAME_MAX, TO_NEXT_ME_MAX, buildTimeline, constellationWords, makePostcard, nameOf, setConstellationName, stepMs, timeLabel, type PlanetEvent } from '../../lib/planetarium';
 import { LENSES, type CheckIn, type DB, type Student } from '../../types';
-import { josa } from '../../lib/engagement';
+import { josa, pickedStarOf } from '../../lib/engagement';
 
 const DUST = (() => {
   let s = 42;
@@ -109,8 +109,18 @@ function StarBody({ db, c, big = false }: { db: DB; c: CheckIn; big?: boolean })
   );
 }
 
+/** 학생이 주간 리포트에서 "같이 보고 싶은 별"로 고른 별 표시 */
+function PickedBadge({ small = false }: { small?: boolean }) {
+  return (
+    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full bg-night-star/20 font-medium text-night-star ${small ? 'px-1.5 py-px text-[11px]' : 'px-2.5 py-0.5 text-xs'}`}>
+      <Heart aria-hidden="true" className={small ? 'h-2.5 w-2.5' : 'h-3 w-3'} fill="currentColor" />
+      네가 고른 별
+    </span>
+  );
+}
+
 /** "지금 이 장면" 카드: 지금 idx의 사건을 크게. 사건이 바뀌면 부드럽게 바뀐다 */
-function SceneCard({ db, latest, idx, events, onSeek }: { db: DB; latest: PlanetEvent | undefined; idx: number; events: PlanetEvent[]; onSeek: (n: number) => void }) {
+function SceneCard({ db, latest, idx, events, onSeek, pickedId }: { db: DB; latest: PlanetEvent | undefined; idx: number; events: PlanetEvent[]; onSeek: (n: number) => void; pickedId?: string }) {
   const list = useRef<HTMLOListElement>(null);
   const titleId = useId();
   // 지금 장면이 목록 안에서 보이게 (페이지는 움직이지 않고 목록만 스크롤)
@@ -131,7 +141,10 @@ function SceneCard({ db, latest, idx, events, onSeek }: { db: DB; latest: Planet
             <p className="mt-2 text-sm text-night-sub">재생하거나 막대를 움직이면 그 시점에 뜬 별의 이야기가 여기 나와.</p>
           ) : latest.kind === 'star' ? (
             <>
-              <p className="mt-2 text-sm text-night-sub">{timeLabel(latest.at)}</p>
+              <p className="mt-2 flex items-center gap-2 text-sm text-night-sub">
+                {timeLabel(latest.at)}
+                {latest.checkIn.id === pickedId && <PickedBadge />}
+              </p>
               <p className="mt-0.5 text-2xl font-medium" style={{ color: colorOf(latest.checkIn) }}>
                 {emotionLabel(latest.checkIn)} <span className="text-base font-normal tabular-nums text-night-sub">강도 {latest.checkIn.intensity}</span>
               </p>
@@ -186,7 +199,8 @@ function SceneCard({ db, latest, idx, events, onSeek }: { db: DB; latest: Planet
                     <span className="shrink-0 font-medium" style={{ color: l.color }}>
                       {l.word}
                     </span>
-                    <span className="min-w-0 truncate">{l.rest}</span>
+                    <span className="min-w-0 flex-1 truncate">{l.rest}</span>
+                    {e.kind === 'star' && e.checkIn.id === pickedId && <PickedBadge small />}
                   </button>
                 </li>
               );
@@ -253,6 +267,10 @@ function Planetarium({ student, db, updateDb }: { student: Student; db: DB; upda
     const spread = spreadPoints(starEvents.map((e) => ({ x: skyX(e.checkIn.valence), y: skyY(e.checkIn.arousal) })));
     return new Map(starEvents.map((e, i) => [e.checkIn.id, spread[i]]));
   }, [starEvents]);
+
+  // 학생이 "같이 보고 싶은 별"로 고른 별 (이번 재생 안에 있을 때만)
+  const [pickedId] = useState(() => pickedStarOf(db, student)?.id);
+  const pickedIdx = pickedId ? events.findIndex((e) => e.kind === 'star' && e.checkIn.id === pickedId) + 1 : 0;
 
   const [idx, setIdx] = useState(0);
   const [playing, setPlaying] = useState(true);
@@ -373,7 +391,8 @@ function Planetarium({ student, db, updateDb }: { student: Student; db: DB; upda
     return { at: ((i + 1) / total) * 100, label: dayChange ? WEEKDAY[new Date(e.at).getDay()] : null, kind: e.kind };
   });
 
-  const scene = <SceneCard db={db} latest={latest} idx={idx} events={events} onSeek={seek} />;
+  const scene = <SceneCard db={db} latest={latest} idx={idx} events={events} onSeek={seek} pickedId={pickedIdx ? pickedId : undefined} />;
+  const pickedShown = pickedIdx > 0 && pickedIdx <= idx ? pos.get(pickedId!) : undefined;
   const latestStar = latest?.kind === 'star' ? latest.checkIn : null;
   const latestPos = latestStar ? pos.get(latestStar.id) : undefined;
 
@@ -454,6 +473,11 @@ function Planetarium({ student, db, updateDb }: { student: Student; db: DB; upda
                   );
                 })}
 
+                {/* 학생이 고른 별: 금빛 점선 고리 */}
+                {pickedShown && (
+                  <circle cx={pickedShown.x} cy={pickedShown.y} r={22} fill="none" stroke="#F4C979" strokeWidth={1.5} strokeDasharray="3 4" opacity={0.85} aria-hidden="true" />
+                )}
+
                 {stars.map((c) => {
                   const p = pos.get(c.id)!;
                   const r = starRadius(c.intensity);
@@ -503,6 +527,13 @@ function Planetarium({ student, db, updateDb }: { student: Student; db: DB; upda
                   }}
                 >
                   {emotionLabel(latestStar)}
+                </span>
+              )}
+
+              {/* 학생이 고른 별 표시 (별 위쪽) */}
+              {pickedShown && (
+                <span className="pointer-events-none absolute -translate-x-1/2 -translate-y-full" style={{ left: `${(pickedShown.x / SKY_W) * 100}%`, top: `calc(${(pickedShown.y / SKY_H) * 100}% - 26px)` }}>
+                  <PickedBadge small />
                 </span>
               )}
 
@@ -611,6 +642,17 @@ function Planetarium({ student, db, updateDb }: { student: Student; db: DB; upda
                   다음 별
                   <ChevronRight aria-hidden="true" className="h-4 w-4" />
                 </button>
+                {pickedIdx > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => seek(pickedIdx)}
+                    aria-pressed={idx === pickedIdx}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-night-star/60 px-3 py-2 text-sm text-night-star hover:bg-night-star/10"
+                  >
+                    <Heart aria-hidden="true" className="h-4 w-4" fill="currentColor" />
+                    고른 별로 바로 가기
+                  </button>
+                )}
                 <button type="button" onClick={restart} className="inline-flex items-center gap-1.5 rounded-xl border border-night-line px-4 py-2 text-sm text-night-text hover:bg-night-line/50">
                   <RotateCcw aria-hidden="true" className="h-4 w-4" />
                   처음부터

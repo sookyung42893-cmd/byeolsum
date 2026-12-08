@@ -658,6 +658,13 @@ function generateStudent(p: Profile, now: number) {
   const records = p.id === 'stu-a' ? seedRecordsForA(p.id, DEMO_COUNSELOR_ID, sessionAt) : { sessionNotes: [], caseFormulations: [], constellationNames: undefined, postcards: [] };
 
   if (records.constellationNames) (student as Student).constellationNames = records.constellationNames;
+  // 학생 A: 주간 리포트에서 "선생님이랑 같이 보고 싶은 별"을 하나 골라 둠
+  if (p.id === 'stu-a') {
+    const pick = checkIns
+      .filter((c) => c.situation === '조별과제에서 나만 일하는 느낌' && new Date(c.timestamp).getTime() > lastSession)
+      .sort((x, y) => y.intensity - x.intensity)[0];
+    if (pick) student.pickedStar = { checkInId: pick.id, at: new Date(today - DAY + 21 * HOUR).toISOString() };
+  }
   return { student, checkIns, strategyUses, meteorSessions, missionProgress, challenges, trustedContacts, consent, assessments, letters, sessionNotes: records.sessionNotes, caseFormulations: records.caseFormulations, postcards: records.postcards };
 }
 
