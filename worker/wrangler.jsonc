@@ -1,0 +1,14 @@
+// 별숨 AI 중계 Worker 설정 (wrangler). 키는 여기에 쓰지 않는다:
+//   npx wrangler secret put OPENROUTER_API_KEY   ← 키는 터미널에 직접 입력
+{
+  "name": "byeolsum-ai",
+  "main": "byeolsum-ai.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  // 하루 횟수 제한 저장소 (코드에서 env.RATE_LIMIT)
+  "kv_namespaces": [{ "binding": "RATE_LIMIT", "id": "a51f220369de44aeafe8c320f8eba15b" }],
+  "vars": {
+    "ALLOWED_ORIGIN": "https://sookyung42893-cmd.github.io"
+    // MODEL은 2단계에서 정한다 (OpenRouter 모델 ID, ":free" 제외)
+  }
+}
