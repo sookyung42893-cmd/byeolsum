@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { ArrowDownUp, Plus, Printer, RotateCcw, Save, Trash2 } from 'lucide-react';
+import { ArrowDownUp, Loader2, Plus, Printer, RotateCcw, Save, Sparkles, Trash2 } from 'lucide-react';
 import { useApp, useCurrentAccount } from '../../context/AppContext';
 import { stationOfSession, TOTAL_SESSIONS } from '../../data/planets';
 import { NOTE_FIELDS } from '../../data/records';
@@ -9,6 +9,16 @@ import { askConfirm } from '../../lib/confirm';
 import { formatDate, toDateKey } from '../../lib/dates';
 import type { SessionNote, Student } from '../../types';
 import PrintSheet, { PrintSection } from './PrintSheet';
+import PolishPanel from './PolishPanel';
+import { POLISH_MAX, polishNote } from '../../lib/notePolish';
+
+type FieldKey = (typeof NOTE_FIELDS)[number]['key'];
+interface PolishState {
+  key: FieldKey;
+  original: string;
+  polished?: string;
+  status: 'loading' | 'ready' | 'error';
+}
 
 type Draft = Omit<SessionNote, 'id' | 'studentId' | 'counselorId' | 'createdAt' | 'updatedAt'> & { id: string | null };
 
@@ -33,8 +43,9 @@ const same = (a: Draft | null, b: Draft | null) => JSON.stringify(a) === JSON.st
 
 /** 회기노트: 회기마다 1개. 왼쪽 목록(날짜순) + 오른쪽 작성칸 */
 export default function SessionNotes({ student }: { student: Student }) {
-  const { db, updateDb } = useApp();
+  const { db, updateDb, session } = useApp();
   const account = useCurrentAccount()!;
+  const [polish, setPolish] = useState<PolishState | null>(null);
   const [newestFirst, setNewestFirst] = useState(true);
   const notes = db.sessionNotes
     .filter((n) => n.studentId === student.id)
@@ -54,6 +65,23 @@ export default function SessionNotes({ student }: { student: Student }) {
     setMessage('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [student.id]);
+
+  // 다른 노트로 바꾸면 다듬기 결과는 닫는다
+  useEffect(() => setPolish(null), [draft?.id, draft?.session]);
+
+  /**
+   * 문장으로 다듬기: 지금 이 칸의 글만 보낸다 (학생 이름·아이디·날짜는 자리표시로 가려서).
+   * 상담사 로그인일 때만 부른다.
+   */
+  const runPolish = async (key: FieldKey) => {
+    if (session?.role !== 'counselor' || !draft) return;
+    const original = draft[key].trim();
+    if (!original || original.length > POLISH_MAX) return;
+    setPolish({ key, original, status: 'loading' });
+    const username = db.accounts.find((a) => a.studentId === student.id)?.username ?? '';
+    const out = await polishNote(original, [student.name], [username]);
+    setPolish((p) => (p && p.key === key && p.original === original ? (out ? { ...p, polished: out, status: 'ready' } : { ...p, status: 'error' }) : p));
+  };
 
   const dirty = !same(draft, saved);
   const freshSummary = () => summaryText(sessionSummary(db, student));
@@ -239,9 +267,21 @@ export default function SessionNotes({ student }: { student: Student }) {
 
           {NOTE_FIELDS.map((f) => (
             <div key={f.key}>
-              <label htmlFor={`${baseId}-${f.key}`} className="text-sm font-semibold">
-                {f.label}
-              </label>
+              <div className="flex items-baseline justify-between gap-3">
+                <label htmlFor={`${baseId}-${f.key}`} className="text-sm font-semibold">
+                  {f.label}
+                </label>
+                <button
+                  type="button"
+                  onClick={() => runPolish(f.key)}
+                  disabled={!draft[f.key].trim() || draft[f.key].trim().length > POLISH_MAX || polish?.status === 'loading'}
+                  title={draft[f.key].trim().length > POLISH_MAX ? `${POLISH_MAX}자까지만 다듬을 수 있어요` : undefined}
+                  className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs text-obs-accent hover:bg-[#EEF0FA] disabled:text-obs-sub disabled:hover:bg-transparent"
+                >
+                  {polish?.key === f.key && polish.status === 'loading' ? <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" /> : <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />}
+                  문장으로 다듬기
+                </button>
+              </div>
               <textarea
                 id={`${baseId}-${f.key}`}
                 rows={f.key === 'content' ? 5 : 3}
@@ -250,6 +290,31 @@ export default function SessionNotes({ student }: { student: Student }) {
                 onChange={(e) => set(f.key, e.target.value)}
                 className={`mt-1.5 ${field} placeholder:text-obs-sub/70`}
               />
+              {polish?.key === f.key && (
+                <div aria-live="polite">
+                  {polish.status === 'loading' && <p className="mt-2 text-xs text-obs-sub">문장을 다듬는 중이에요…</p>}
+                  {polish.status === 'error' && (
+                    <p className="mt-2 text-xs text-[#B42318]">
+                      지금은 다듬기를 할 수 없어요. 잠시 뒤 다시 해 보세요.{' '}
+                      <button type="button" onClick={() => setPolish(null)} className="underline">
+                        닫기
+                      </button>
+                    </p>
+                  )}
+                  {polish.status === 'ready' && polish.polished && (
+                    <PolishPanel
+                      key={polish.polished}
+                      original={polish.original}
+                      polished={polish.polished}
+                      onApply={(text) => {
+                        set(f.key, text);
+                        setPolish(null);
+                      }}
+                      onCancel={() => setPolish(null)}
+                    />
+                  )}
+                </div>
+              )}
             </div>
           ))}
 
