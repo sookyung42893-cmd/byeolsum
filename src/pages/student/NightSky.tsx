@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, Pencil, Plus, Radio, Telescope, Trash2, X } from 'lucide-react';
+import { Link, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
+import { ArrowRight, Eye, MessageCircle, Pencil, Plus, Radio, Sparkles, Telescope, Trash2, X } from 'lucide-react';
 import { deleteCheckInConfirm, removeCheckIn } from '../../lib/mutations';
 import { askConfirm } from '../../lib/confirm';
 import { useApp, useCurrentStudent } from '../../context/AppContext';
@@ -20,7 +20,8 @@ import {
   starOpacity,
   starRadius,
 } from '../../lib/sky';
-import type { Challenge, CheckIn, StrategyUse } from '../../types';
+import type { Challenge, CheckIn, Student, StrategyUse } from '../../types';
+import { pickedStarOf, unreadReactions, weeklyLines, weeklyReport, weeklyReportOpen } from '../../lib/engagement';
 import { SparkleStar, type ArmTint } from '../../components/Sparkle';
 
 /** viewBox 크기 (그리기 단위. 실제 화면 크기와는 무관하게 늘고 줄어든다) */
@@ -76,18 +77,32 @@ function armTints(uses: StrategyUse[], animUseId: string | null, drawT: number):
   });
 }
 
-/** 별을 누르면 뜨는 작은 기록 카드. inline이면 (휴대폰) 밤하늘 아래에 펼쳐진다 */
-function StarCard({ star, onClose, inline = false }: { star: StarView; onClose: () => void; inline?: boolean }) {
+/**
+ * 별을 누르면 뜨는 기록 카드. inline이면 (휴대폰) 밤하늘 아래에 펼쳐진다.
+ * together(회기에서 같이 보기): 고치기·지우기 없이 기록만 크게, 상담사 반응 같은 상담사 정보는 숨김.
+ */
+function StarCard({ star, onClose, inline = false, together = false }: { star: StarView; onClose: () => void; inline?: boolean; together?: boolean }) {
   const { db, updateDb } = useApp();
-  const { c, uses, x, y } = star;
-  const left = Math.min(Math.max((x / W) * 100, 22), 78);
+  const { c, x, y } = star;
+  // 같이 보기는 썼던 기술을 모두 (호흡·별똥별 포함), 학생 화면은 렌즈 관측 기록
+  const uses = together ? db.strategyUses.filter((u) => u.checkInId === c.id) : star.uses;
+  // 학생이 상담사 반응을 열어 보면 읽음으로
+  const unread = !together && c.reaction && (!c.reactionReadAt || (c.reactionAt && c.reactionReadAt < c.reactionAt));
+  useEffect(() => {
+    if (!unread) return;
+    const at = new Date().toISOString();
+    updateDb((d) => ({ ...d, checkIns: d.checkIns.map((x) => (x.id === c.id ? { ...x, reactionReadAt: at } : x)) }));
+  }, [unread, c.id, updateDb]);
+  // 카드가 밤하늘 밖으로 잘리지 않게 (같이 보기 카드는 더 넓어서 더 안쪽으로)
+  const edge = together ? 31 : 22;
+  const left = Math.min(Math.max((x / W) * 100, edge), 100 - edge);
   const below = y / H < 0.42;
 
   return (
     <div
       role="dialog"
       aria-label={`${emotionLabel(c)} 별의 기록`}
-      className={`rounded-2xl border border-night-line bg-night-card/95 p-4 text-sm shadow-xl backdrop-blur ${inline ? 'w-full' : 'absolute z-10 w-[min(20rem,44%)]'}`}
+      className={`rounded-2xl border border-night-line bg-night-card/95 shadow-xl backdrop-blur ${together ? 'p-6 text-lg' : 'p-4 text-sm'} ${inline ? 'w-full' : `absolute z-10 ${together ? 'w-[min(30rem,60%)]' : 'w-[min(20rem,44%)]'}`}`}
       style={
         inline
           ? undefined
@@ -101,10 +116,10 @@ function StarCard({ star, onClose, inline = false }: { star: StarView; onClose: 
     >
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="font-medium" style={{ color: colorOf(c) }}>
+          <p className={`font-medium ${together ? 'text-2xl' : ''}`} style={{ color: colorOf(c) }}>
             {emotionLabel(c)}
           </p>
-          <p className="mt-0.5 text-xs text-night-sub">
+          <p className={`mt-0.5 text-night-sub ${together ? 'text-base' : 'text-xs'}`}>
             {formatDateTime(c.timestamp)} · 강도 {c.intensity}
             {c.bodyLocation && ` · ${c.bodyLocation}`}
           </p>
@@ -119,7 +134,8 @@ function StarCard({ star, onClose, inline = false }: { star: StarView; onClose: 
       {uses.length > 0 && (
         <div className="mt-3 max-h-40 space-y-2 overflow-y-auto border-t border-night-line pt-3">
           <p className="text-xs text-night-sub">
-            관측 기록 {uses.length}번{uses.length > TINTABLE_ARMS && ` · 별빛에는 처음 ${TINTABLE_ARMS}번까지 색이 스며들어`}
+            {together ? `썼던 기술 ${uses.length}번` : `관측 기록 ${uses.length}번`}
+            {!together && uses.length > TINTABLE_ARMS && ` · 별빛에는 처음 ${TINTABLE_ARMS}번까지 색이 스며들어`}
           </p>
           {uses.map((u) => (
             <div key={u.id}>
@@ -140,6 +156,19 @@ function StarCard({ star, onClose, inline = false }: { star: StarView; onClose: 
         </div>
       )}
 
+      {/* 선생님이 봤어 (학생 화면에서만) */}
+      {!together && c.seenAt && (
+        <div className="mt-3 rounded-xl bg-[#1E2550] px-3 py-2">
+          <p className="flex items-center gap-1.5 text-xs font-medium text-night-star">
+            <Eye aria-hidden="true" className="h-3.5 w-3.5" />
+            선생님이 봤어
+          </p>
+          {c.reaction && <p className="mt-1 text-night-text">“{c.reaction}”</p>}
+          <p className="mt-1 text-[11px] leading-relaxed text-night-sub">선생님 반응은 실시간이 아니야. 급할 땐 도움 받기를 눌러줘.</p>
+        </div>
+      )}
+
+      {!together && (
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-night-line pt-3 text-xs">
         <Link to={`/student/telescope?checkIn=${c.id}`} className="inline-flex items-center gap-1 text-night-star underline-offset-4 hover:underline">
           <Telescope aria-hidden="true" className="h-3.5 w-3.5" />
@@ -164,6 +193,7 @@ function StarCard({ star, onClose, inline = false }: { star: StarView; onClose: 
           지우기
         </button>
       </div>
+      )}
     </div>
   );
 }
@@ -182,7 +212,7 @@ function courageStarPath(cx: number, cy: number, r: number): string {
  * 용기의 별 띠: 감정 좌표판(밤하늘) 위에 따로 있는 금빛 띠.
  * 감정 별과 달리 자리에 뜻이 없고, 도전 미션을 시도할 때마다 하나씩 왼쪽부터 쌓인다 (기간 제한 없이 모두).
  */
-function CourageBand({ list }: { list: Challenge[] }) {
+function CourageBand({ list, together = false }: { list: Challenge[]; together?: boolean }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const sorted = [...list].sort((a, b) => (a.completedAt ?? a.createdAt).localeCompare(b.completedAt ?? b.createdAt));
   const open = sorted.find((c) => c.id === openId);
@@ -227,9 +257,13 @@ function CourageBand({ list }: { list: Challenge[] }) {
         ) : (
           <p className="text-sm text-night-sub">
             아직 없어.{' '}
-            <Link to="/student/challenge" className="text-night-star underline-offset-4 hover:underline">
-              도전 미션
-            </Link>
+            {together ? (
+              '도전 미션'
+            ) : (
+              <Link to="/student/challenge" className="text-night-star underline-offset-4 hover:underline">
+                도전 미션
+              </Link>
+            )}
             을 해 보면 여기에 금빛 별이 떠.
           </p>
         )}
@@ -408,22 +442,127 @@ function PlanetProgress() {
   );
 }
 
+/** 새 상담사 반응 알림 (학생 홈 오른쪽) */
+function ReactionCard({ student, onShow }: { student: Student; onShow: (checkInId: string) => boolean }) {
+  const { db, updateDb } = useApp();
+  const [shown, setShown] = useState<CheckIn | null>(null);
+  const list = unreadReactions(db, student.id);
+  // 이번 주 밤하늘에 없는 별(일주일보다 오래된 별)은 카드 안에서 바로 보여주고 읽음으로
+  const showHere = (c: CheckIn) => {
+    if (onShow(c.id)) return;
+    setShown(c);
+    const at = new Date().toISOString();
+    updateDb((d) => ({ ...d, checkIns: d.checkIns.map((x) => (x.id === c.id ? { ...x, reactionReadAt: at } : x)) }));
+  };
+  if (list.length === 0 && !shown) return null;
+  return (
+    <section aria-labelledby="reaction-title" className="rounded-2xl border border-night-star/50 bg-night-card p-5">
+      <h2 id="reaction-title" className="flex items-center gap-2 font-sans text-base font-medium text-night-text">
+        <MessageCircle aria-hidden="true" className="h-4 w-4 text-night-star" />
+        {list.length ? `선생님이 별 ${list.length}개에 반응했어` : '선생님 반응'}
+      </h2>
+      <ul className="mt-3 space-y-1.5">
+        {list.slice(0, 3).map((c) => (
+          <li key={c.id}>
+            <button type="button" onClick={() => showHere(c)} className="w-full rounded-xl bg-night-bg/60 px-3 py-2 text-left text-sm hover:bg-night-line/50">
+              <span className="block text-xs text-night-sub">
+                {formatDate(c.timestamp)} · {emotionLabel(c)}
+              </span>
+              <span className="mt-0.5 block text-night-text">별을 눌러서 보기</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {shown && (
+        <p className="mt-2 rounded-xl bg-[#1E2550] px-3 py-2 text-sm text-night-text">
+          <span className="block text-xs text-night-star">{formatDate(shown.timestamp)} {emotionLabel(shown)} · 선생님이 봤어</span>“{shown.reaction}”
+        </p>
+      )}
+      <p className="mt-3 text-[11px] leading-relaxed text-night-sub">선생님 반응은 실시간이 아니야. 급할 땐 도움 받기를 눌러줘.</p>
+    </section>
+  );
+}
+
+/** 이번 주 나의 밤하늘 (회기 전날·회기 날 열림). 사실만, 학생 말투 */
+function WeeklyCard({ student }: { student: Student }) {
+  const { db, updateDb } = useApp();
+  const [picking, setPicking] = useState(false);
+  if (!weeklyReportOpen(student)) return null;
+  const report = weeklyReport(db, student);
+  const picked = pickedStarOf(db, student);
+  const pick = (id: string) => {
+    const at = new Date().toISOString();
+    updateDb((d) => ({ ...d, students: d.students.map((s) => (s.id === student.id ? { ...s, pickedStar: { checkInId: id, at } } : s)) }));
+    setPicking(false);
+  };
+  return (
+    <section aria-labelledby="weekly-title" className="rounded-2xl border border-[#B9C2FF]/40 bg-[linear-gradient(160deg,#1E2550_0%,#151B3A_70%)] p-5">
+      <h2 id="weekly-title" className="flex items-center gap-2 font-sans text-base font-medium text-night-text">
+        <Sparkles aria-hidden="true" className="h-4 w-4 text-[#B9C2FF]" />
+        이번 주 나의 밤하늘
+      </h2>
+      <ul className="mt-2 space-y-1.5 text-sm leading-relaxed text-night-text">
+        {weeklyLines(report).map((l) => (
+          <li key={l}>{l}</li>
+        ))}
+      </ul>
+      {report.stars.length > 0 &&
+        (picked && !picking ? (
+          <p className="mt-3 rounded-xl bg-night-bg/60 px-3 py-2 text-sm text-night-text">
+            같이 볼 별: {formatDate(picked.timestamp)} {emotionLabel(picked)}{' '}
+            <button type="button" onClick={() => setPicking(true)} className="ml-1 text-xs text-night-star underline-offset-4 hover:underline">
+              바꾸기
+            </button>
+          </p>
+        ) : picking ? (
+          <div className="mt-3">
+            <p className="text-xs text-night-sub">선생님이랑 같이 보고 싶은 별을 하나 골라줘</p>
+            <ul className="mt-1.5 max-h-48 space-y-1 overflow-y-auto">
+              {[...report.stars].reverse().map((c) => (
+                <li key={c.id}>
+                  <button type="button" onClick={() => pick(c.id)} className="w-full rounded-lg px-2.5 py-1.5 text-left text-sm text-night-text hover:bg-night-line/50">
+                    <span className="text-night-sub">{formatDate(c.timestamp)}</span> {emotionLabel(c)}
+                    {c.situation && <span className="block truncate text-xs text-night-sub">{c.situation}</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <button type="button" onClick={() => setPicking(true)} className="mt-3 w-full rounded-xl border border-night-line px-3 py-2.5 text-sm text-night-text hover:bg-night-line/50">
+            선생님이랑 같이 보고 싶은 별 하나 골라볼래?
+          </button>
+        ))}
+    </section>
+  );
+}
+
+/** 학생 화면: 나의 밤하늘 */
 export default function NightSkyPage() {
-  const { db } = useApp();
   const student = useCurrentStudent()!;
+  const ctx = useOutletContext<{ welcomeBack?: boolean } | undefined>();
+  return <NightSkyView student={student} welcomeBack={ctx?.welcomeBack} />;
+}
+
+/**
+ * 밤하늘 본체. 학생 화면과 상담사의 "회기에서 같이 보기"가 함께 쓴다.
+ * together면 읽기 전용: 고치기·관측 링크, 상담사 반응·봤어 표시, 학생 전용 카드는 숨긴다.
+ */
+export function NightSkyView({ student, together = false, welcomeBack = false }: { student: Student; together?: boolean; welcomeBack?: boolean }) {
+  const { db } = useApp();
   const location = useLocation();
   const navigate = useNavigate();
   const reduced = usePrefersReducedMotion();
 
   // 망원경 관측을 마치고 돌아왔으면 그 관측의 프리즘 연출을 한 번 보여준다
   const [anim] = useState(() => {
-    const useId = (location.state as { observedUseId?: string } | null)?.observedUseId;
+    const useId = together ? undefined : (location.state as { observedUseId?: string } | null)?.observedUseId;
     const use = useId ? db.strategyUses.find((u) => u.id === useId) : undefined;
     return use && !reduced ? { use, start: performance.now() } : null;
   });
   useEffect(() => {
     // 새로고침해도 다시 재생되지 않게 기록을 지운다
-    if (location.state) navigate(location.pathname, { replace: true, state: null });
+    if (!together && location.state) navigate(location.pathname, { replace: true, state: null });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [now, setNow] = useState(() => performance.now());
@@ -491,12 +630,24 @@ export default function NightSkyPage() {
   return (
     <div className="flex flex-col gap-8 md:flex-row md:gap-[3%]">
       <div className="min-w-0 flex-1">
+        {welcomeBack && !together && (
+          <div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl border border-night-star/40 bg-night-card px-5 py-4">
+            <p className="text-night-text">다시 왔네, 지난 별들은 그대로 있어.</p>
+            <Link to="/student/checkin" className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-night-star px-4 py-2 text-sm font-medium text-night-bg hover:brightness-105">
+              <Plus aria-hidden="true" className="h-4 w-4" />
+              오늘은 별 하나만 띄워볼까?
+            </Link>
+          </div>
+        )}
+
         <header className="mb-6">
-          <h1 className="text-3xl text-night-text">나의 밤하늘</h1>
-          <p className="mt-2 text-night-sub">최근 7일 동안 띄운 마음들이야. 별을 누르면 그 별의 기록을 볼 수 있어.</p>
+          <h1 className="text-3xl text-night-text">{together ? `${student.name}의 이번 주 밤하늘` : '나의 밤하늘'}</h1>
+          <p className="mt-2 text-night-sub">
+            {together ? '최근 7일 동안 띄운 마음들이야. 별을 누르면 그 별의 기록이 크게 보여.' : '최근 7일 동안 띄운 마음들이야. 별을 누르면 그 별의 기록을 볼 수 있어.'}
+          </p>
         </header>
 
-        <CourageBand list={courage} />
+        <CourageBand list={courage} together={together} />
 
         <div className="relative overflow-hidden rounded-3xl border border-night-line bg-[radial-gradient(ellipse_at_top,#18204A_0%,#0B1026_70%)]">
           <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" role="group" aria-label={`이번 주 밤하늘, 별 ${stars.length}개`}>
@@ -546,7 +697,7 @@ export default function NightSkyPage() {
                   tabIndex={0}
                   role="button"
                   aria-pressed={selected}
-                  aria-label={`${emotionLabel(c)}, 강도 ${c.intensity}${uses.length ? `, 망원경 관측 ${uses.length}번` : ''}, ${formatDateTime(c.timestamp)}`}
+                  aria-label={`${emotionLabel(c)}, 강도 ${c.intensity}${uses.length ? `, 망원경 관측 ${uses.length}번` : ''}${!together && c.seenAt ? ', 선생님이 봤어' : ''}, ${formatDateTime(c.timestamp)}`}
                   className="sky-star cursor-pointer"
                   style={{ '--focus-color': color } as CSSProperties}
                   onMouseEnter={() => setHoverStarId(c.id)}
@@ -569,6 +720,14 @@ export default function NightSkyPage() {
                     delay={((x + y) % 320) / 100}
                     arms={armTints(uses, isAnim ? anim!.use.id : null, drawT)}
                   />
+                  {/* 선생님이 본 별: 오른쪽 위 작은 눈 (학생 화면에서만) */}
+                  {!together && c.seenAt && (
+                    <g aria-hidden="true" transform={`translate(${x + Math.max(r * 1.3, 9)} ${y - Math.max(r * 1.3, 9)})`}>
+                      <circle r={6.5} fill="#0B1026" opacity={0.85} />
+                      <path d="M-4.2 0 Q0 -3.6 4.2 0 Q0 3.6 -4.2 0 Z" fill="none" stroke="#F4C979" strokeWidth={1.1} />
+                      <circle r={1.3} fill="#F4C979" />
+                    </g>
+                  )}
                 </g>
               );
             })}
@@ -585,7 +744,7 @@ export default function NightSkyPage() {
 
           {pinned && (
             <div className="hidden md:block">
-              <StarCard star={pinned} onClose={() => setPinnedId(null)} />
+              <StarCard star={pinned} onClose={() => setPinnedId(null)} together={together} />
             </div>
           )}
 
@@ -599,7 +758,7 @@ export default function NightSkyPage() {
 
         {pinned && (
           <div className="mt-3 md:hidden">
-            <StarCard star={pinned} onClose={() => setPinnedId(null)} inline />
+            <StarCard star={pinned} onClose={() => setPinnedId(null)} inline together={together} />
           </div>
         )}
 
@@ -626,7 +785,21 @@ export default function NightSkyPage() {
       </div>
 
       <aside className="w-full shrink-0 space-y-6 pt-2 md:w-[30%] md:min-w-[15rem] md:max-w-sm">
-        <ChallengeSignal />
+        {!together && (
+          <ReactionCard
+            student={student}
+            onShow={(id) => {
+              if (!stars.some((s) => s.c.id === id)) return false;
+              setSelectedWord(null);
+              setPinnedId(id);
+              return true;
+            }}
+          />
+        )}
+        {!together && <WeeklyCard student={student} />}
+        {!together && <ChallengeSignal />}
+        {!together && (
+        <>
 
         <Link
           to="/student/checkin"
@@ -643,6 +816,8 @@ export default function NightSkyPage() {
           <Telescope aria-hidden="true" className="h-5 w-5 text-night-star" />
           망원경으로 다르게 보기
         </Link>
+        </>
+        )}
 
         <ConstellationList
           items={constellations}
@@ -655,7 +830,7 @@ export default function NightSkyPage() {
           }}
         />
 
-        <PlanetProgress />
+        {!together && <PlanetProgress />}
       </aside>
     </div>
   );

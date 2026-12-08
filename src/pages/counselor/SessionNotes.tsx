@@ -38,6 +38,7 @@ const toDraft = (n: SessionNote): Draft => ({
   reaction: n.reaction,
   nextPlan: n.nextPlan,
   challengePlan: n.challengePlan,
+  viewedSkyTogether: Boolean(n.viewedSkyTogether),
 });
 
 const same = (a: Draft | null, b: Draft | null) => JSON.stringify(a) === JSON.stringify(b);
@@ -119,6 +120,8 @@ export default function SessionNotes({ student }: { student: Student }) {
       reaction: '',
       nextPlan: '',
       challengePlan: '',
+      // 이번 회기에 "회기에서 같이 보기"를 열었으면 미리 체크
+      viewedSkyTogether: (student.skyTogetherSessions ?? []).includes(student.currentSession),
     };
     setDraft(d);
     setSaved(null);
@@ -246,6 +249,15 @@ export default function SessionNotes({ student }: { student: Student }) {
               <span className="block text-xs text-obs-sub">이번 회기 행성</span>
               <span className="mt-0.5 block py-1.5 font-medium">{draft.station}</span>
             </p>
+            <label className="flex items-center gap-2 self-end pb-1.5 text-sm">
+              <input
+                type="checkbox"
+                checked={Boolean(draft.viewedSkyTogether)}
+                onChange={(e) => set('viewedSkyTogether', e.target.checked)}
+                className="h-4 w-4 accent-[#3B45A8]"
+              />
+              밤하늘 같이 봄
+            </label>
           </div>
 
           <div>
@@ -341,7 +353,7 @@ export default function SessionNotes({ student }: { student: Student }) {
             {message}
           </p>
 
-          <PrintSheet title={`회기노트 · ${draft.session}회기`} meta={`학생: ${student.name} · 담당: ${account.displayName} · ${formatDate(draft.date + 'T00:00:00')} · ${draft.station}`}>
+          <PrintSheet title={`회기노트 · ${draft.session}회기`} meta={`학생: ${student.name} · 담당: ${account.displayName} · ${formatDate(draft.date + 'T00:00:00')} · ${draft.station} · 밤하늘 같이 봄: ${draft.viewedSkyTogether ? '예' : '아니요'}`}>
             <PrintSection label="회기 전 3분 요약 (앱 기록 자동 요약)" text={draft.summary} />
             {NOTE_FIELDS.map((f) => (
               <PrintSection key={f.key} label={f.label} text={draft[f.key]} />

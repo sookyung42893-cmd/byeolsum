@@ -4,6 +4,10 @@ import { ChevronDown, ChevronUp, Clock } from 'lucide-react';
 import { sessionSummary, type SummaryTarget } from '../../lib/sessionSummary';
 import SessionSummary from './SessionSummary';
 import StudentTabs from './StudentTabs';
+import StarReactions from './StarReactions';
+import GentleMessages from './GentleMessages';
+import { Link } from 'react-router-dom';
+import { MonitorPlay } from 'lucide-react';
 import { useApp, useCurrentAccount } from '../../context/AppContext';
 import { checkInsInWeek, lastCheckIn } from '../../lib/selectors';
 import { studentBadges } from '../../lib/signals';
@@ -85,6 +89,14 @@ export default function StudentReport() {
               <StatusBadge key={b} kind={b} />
             ))}
           </div>
+          {/* 회기 시작에 학생과 함께 보는 밤하늘 (상담사 전용 정보는 숨긴 화면) */}
+          <Link
+            to={`/together/${student.id}`}
+            className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-obs-accent px-4 py-2 text-sm font-medium text-white hover:brightness-110"
+          >
+            <MonitorPlay aria-hidden="true" className="h-4 w-4" />
+            회기에서 같이 보기
+          </Link>
         </div>
         <p className="mt-2 text-sm text-obs-sub">
           현재 {student.currentSession}회기 · {stationOfSession(student.currentSession).name} · {student.mode} · 다음 회기{' '}
@@ -93,6 +105,11 @@ export default function StudentReport() {
           {consent ? `${formatDate(consent.agreedAt)} 동의 · 보호자 동의 ${consent.guardianConsent ? '받음' : '확인 필요'}` : '아직 동의 전'} · 연락할 사람{' '}
           {contacts.length}명
         </p>
+        {badges.includes('inactive') && (
+          <div className="mt-3">
+            <GentleMessages />
+          </div>
+        )}
       </header>
 
       <StudentTabs studentId={student.id} />
@@ -218,6 +235,10 @@ export default function StudentReport() {
           </ol>
         )}
       </section>
+
+      <div id="report-stars" className="scroll-mt-6">
+        <StarReactions student={student} />
+      </div>
 
       <div id="report-voyage" className="scroll-mt-6">
         <VoyagePanel student={student} />

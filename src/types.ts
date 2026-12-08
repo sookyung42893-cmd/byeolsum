@@ -20,6 +20,12 @@ export interface Student {
   counselorId: string | null;
   /** 상담사가 두근 행성의 "두근 실험"(30초 제자리 뛰기)을 꺼 두었는지 */
   heartExperimentOff?: boolean;
+  /** 마지막으로 앱에 들어온 시각 (오랜만에 왔을 때 "다시 왔네" 한 줄을 보여주려고) */
+  lastVisitAt?: string;
+  /** 주간 리포트에서 "선생님이랑 같이 보고 싶은 별"로 고른 별 */
+  pickedStar?: { checkInId: string; at: string };
+  /** 상담사가 "회기에서 같이 보기"를 연 회기들 (회기노트 "밤하늘 같이 봄" 자동 체크용) */
+  skyTogetherSessions?: number[];
 }
 
 export type Role = 'student' | 'counselor';
@@ -63,6 +69,13 @@ export interface CheckIn {
   /** 0 ~ 10 */
   intensity: number;
   situation: string;
+  /** 상담사가 관측소에서 이 별을 열어 본 시각 ("선생님이 봤어") */
+  seenAt?: string;
+  /** 상담사의 짧은 반응 (60자까지) */
+  reaction?: string;
+  reactionAt?: string;
+  /** 학생이 반응을 열어 본 시각 */
+  reactionReadAt?: string;
 }
 
 export const LENSES = ['1년 뒤 궤도', '친구별 시점', '3인칭 관측일지'] as const;
@@ -262,6 +275,8 @@ export interface SessionNote {
   nextPlan: string;
   /** 이번 주 보낼 도전 미션 */
   challengePlan: string;
+  /** 회기에서 학생과 밤하늘을 같이 봤는지 */
+  viewedSkyTogether?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -285,7 +300,7 @@ export interface CaseFormulation {
 }
 
 /** 저장 형식 버전. 바뀌면 저장된 데이터를 모두 지우고 새 예시 데이터로 채운다 (6: 8회기 · 정거장 7곳) */
-export const DB_VERSION = 11;
+export const DB_VERSION = 12;
 
 export interface DB {
   version: typeof DB_VERSION;

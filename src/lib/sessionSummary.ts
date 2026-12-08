@@ -4,6 +4,7 @@ import { checkInsInWeek, inWeek, lastCheckIn } from './selectors';
 import { openAlerts } from './crisis';
 import { DAY, daysSince, daysUntil, startOfDay } from './dates';
 import { peakTimeBucket, round1, topWords } from './metrics';
+import { pickedStarOf } from './engagement';
 import { activeChallenge, challengesOf, completedCount, progressOf, requiredMissions } from './voyage';
 
 /**
@@ -81,13 +82,19 @@ function weekLine(db: DB, student: Student, now: number): SummaryLine {
 /** 3. 회기에서 다룰 순간: 이번 주 강도가 가장 높았던 기록 1~2개 */
 function momentsLine(db: DB, student: Student, now: number): SummaryLine {
   const cur = checkInsInWeek(db, student.id, 0, now);
-  const top = [...cur].sort((a, b) => b.intensity - a.intensity || b.timestamp.localeCompare(a.timestamp)).slice(0, 2);
+  // 학생이 주간 리포트에서 "같이 보고 싶은 별"로 고른 별이 있으면 맨 앞에
+  const picked = pickedStarOf(db, student, now);
+  const top = [...cur]
+    .filter((c) => c.id !== picked?.id)
+    .sort((a, b) => b.intensity - a.intensity || b.timestamp.localeCompare(a.timestamp))
+    .slice(0, picked ? 1 : 2);
   const one = (c: CheckIn) => `${md(c.timestamp)} ${c.emotionWord} ${c.intensity}점${c.situation.trim() ? ` "${clip(c.situation, 16)}"` : ''}`;
+  const parts = [...(picked ? [`학생이 고른 별: ${one(picked)}`] : []), ...top.map(one)];
   return {
     key: 'moments',
     label: '다룰 순간',
     tone: 'normal',
-    text: top.length ? `${top.map(one).join(', ')}.` : '이번 주 기록이 없어 고를 순간이 없음.',
+    text: parts.length ? `${parts.join(', ')}.` : '이번 주 기록이 없어 고를 순간이 없음.',
     target: 'moments',
   };
 }

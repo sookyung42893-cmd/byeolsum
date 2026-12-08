@@ -6,6 +6,7 @@ import StudentLayout from './layouts/StudentLayout';
 import CounselorLayout, { ObservatoryIndex } from './layouts/CounselorLayout';
 import StudentReport from './pages/counselor/StudentReport';
 import StudentRecords from './pages/counselor/StudentRecords';
+import SkyTogether from './pages/counselor/SkyTogether';
 import NightSkyPage from './pages/student/NightSky';
 import CheckInPage from './pages/student/CheckIn';
 import TelescopePage from './pages/student/Telescope';
@@ -62,6 +63,8 @@ export default function App() {
             <Route path=":studentId/records" element={<StudentRecords />} />
             <Route path=":studentId/records/formulation" element={<StudentRecords />} />
           </Route>
+          {/* 회기에서 같이 보기: 관측소 머리줄·위기 경보 없이 밤하늘만 (상담사 로그인 필요) */}
+          <Route path="/together/:studentId" element={<SkyTogether />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         <ConfirmHost />

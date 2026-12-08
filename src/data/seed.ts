@@ -129,6 +129,17 @@ interface SeedChallenge {
 }
 
 const done = (m: string, text?: string, mood?: [number, number]): VoyageEntry => ({ m, s: '완료', text, mood });
+
+/** 학생 A 별에 남긴 상담사 반응 예시 (상황 메모별, 60자 이내) */
+const A_REACTIONS: Record<string, string> = {
+  '단톡방에서 내 말만 읽씹당함': '단톡방에서 답이 없으면 신경 쓰이지. 적어 줘서 고마워.',
+  '동생이 내 물건을 또 허락 없이 씀': '동생 일로 또 속상했구나. 다음 시간에 같이 얘기해 보자.',
+  '조별과제에서 나만 일하는 느낌': '혼자 다 하는 것 같아서 억울했겠다. 그 얘기 꼭 듣고 싶어.',
+  '엄마가 내 말을 끝까지 안 들어줌': '끝까지 들어 주길 바랐구나. 적어 줘서 고마워.',
+  '선생님이 나만 지목해서 혼냄': '나만 지목당한 느낌이었구나. 다음 시간에 같이 보자.',
+  '친구가 내 비밀을 다른 애한테 말함': '믿었던 친구라 더 속상했겠다. 적어 줘서 고마워.',
+  '게임하다가 팀원이 계속 욕함': '욕을 계속 들으면 화날 만해. 기록해 줘서 고마워.',
+};
 const later = (m: string): VoyageEntry => ({ m, s: '다음 항해로' });
 
 const PROFILES: Profile[] = [
@@ -136,7 +147,8 @@ const PROFILES: Profile[] = [
     id: 'stu-a',
     name: '학생 A',
     mode: '회기중',
-    nextSessionInDays: 2,
+    // 다음 회기가 내일이라 "이번 주 나의 밤하늘" 주간 리포트가 열린 상태
+    nextSessionInDays: 1,
     seed: 101,
     skipDays: [],
     perDay: [1, 2],
@@ -502,6 +514,15 @@ function generateStudent(p: Profile, now: number) {
 
   raw.sort((a, b) => a.timestamp.localeCompare(b.timestamp));
   const checkIns: CheckIn[] = raw.map((c, i) => ({ ...c, id: `${p.id}-ci-${String(i + 1).padStart(3, '0')}` }));
+
+  // 학생 A: 상담사가 최근 별 몇 개를 열어 봤고("선생님이 봤어"), 그중 3개에 짧은 반응을 남겼다 (학생은 아직 안 읽음)
+  if (p.id === 'stu-a') {
+    const later = (iso: string) => new Date(Math.min(now - HOUR, new Date(iso).getTime() + 14 * HOUR)).toISOString();
+    const recent = [...checkIns].sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+    const reacted = recent.filter((c) => c.intensity >= 6 && A_REACTIONS[c.situation]).slice(0, 3);
+    for (const c of reacted) Object.assign(c, { seenAt: later(c.timestamp), reaction: A_REACTIONS[c.situation], reactionAt: later(c.timestamp) });
+    for (const c of recent.filter((c) => !c.reaction).slice(0, 2)) c.seenAt = later(c.timestamp);
+  }
 
   // 전략 사용 기록
   const strategyUses: StrategyUse[] = [];

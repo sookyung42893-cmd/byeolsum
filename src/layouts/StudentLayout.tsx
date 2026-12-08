@@ -3,6 +3,7 @@ import { Navigate, Outlet, useNavigate } from 'react-router-dom';
 import { useApp, useCurrentStudent } from '../context/AppContext';
 import { autoCompletePractice } from '../lib/voyage';
 import { alertsOf } from '../lib/crisis';
+import { isReturningAfterGap } from '../lib/engagement';
 import StudentSideNav from '../components/student/StudentSideNav';
 import { StudentBottomNav, StudentTopBar } from '../components/student/StudentMobileNav';
 import HelpDialog from '../components/student/HelpDialog';
@@ -62,6 +63,14 @@ export default function StudentLayout() {
 
   const closeHelp = useCallback(() => setHelp(null), []);
 
+  // 오랜만(3일 이상)에 들어왔는지: 들어온 순간 한 번만 판단하고, 이번 방문 시각을 남긴다
+  const [welcomeBack] = useState(() => (student ? isReturningAfterGap(db, student) : false));
+  useEffect(() => {
+    if (!studentId) return;
+    const at = new Date().toISOString();
+    updateDb((d) => ({ ...d, students: d.students.map((s) => (s.id === studentId ? { ...s, lastVisitAt: at } : s)) }));
+  }, [studentId, updateDb]);
+
   if (!student) return <Navigate to="/" replace />;
 
   // 첫 실행: 동의 → 사전 척도
@@ -80,7 +89,7 @@ export default function StudentLayout() {
       {/* 휴대폰: 아래쪽 탭(4.5rem 위치) + 별똥별 버튼(3.5rem) + 16px 만큼 비워 두어 마지막 내용이 가려지지 않게 */}
       <main className="min-w-0 flex-1 px-4 pb-[calc(4.5rem+3.5rem+1rem+env(safe-area-inset-bottom))] pt-5 md:px-[4%] md:py-10">
         <div className="mx-auto max-w-6xl">
-          <Outlet />
+          <Outlet context={{ welcomeBack }} />
         </div>
       </main>
       <StudentBottomNav />
