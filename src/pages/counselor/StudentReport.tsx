@@ -5,7 +5,6 @@ import { sessionSummary, type SummaryTarget } from '../../lib/sessionSummary';
 import SessionSummary from './SessionSummary';
 import StudentTabs from './StudentTabs';
 import StarReactions from './StarReactions';
-import GentleMessages from './GentleMessages';
 import { Link } from 'react-router-dom';
 import { MonitorPlay } from 'lucide-react';
 import { useApp, useCurrentAccount } from '../../context/AppContext';
@@ -105,11 +104,6 @@ export default function StudentReport() {
           {consent ? `${formatDate(consent.agreedAt)} 동의 · 보호자 동의 ${consent.guardianConsent ? '받음' : '확인 필요'}` : '아직 동의 전'} · 연락할 사람{' '}
           {contacts.length}명
         </p>
-        {badges.includes('inactive') && (
-          <div className="mt-3">
-            <GentleMessages />
-          </div>
-        )}
       </header>
 
       <StudentTabs studentId={student.id} />

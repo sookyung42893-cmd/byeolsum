@@ -29,9 +29,6 @@ export function isReturningAfterGap(db: DB, student: Student, now = Date.now()) 
   return daysSince(last, now) >= 3;
 }
 
-/** 관측소 "3일 이상 미접속" 옆에 두는 부드러운 연락 문구 예시 */
-export const GENTLE_MESSAGES = ['요즘 어떻게 지내? 별 하나만 띄워줘도 좋아.', '바빴구나. 다음 시간에 그동안 얘기 들려줘.'];
-
 /* ---------- 이번 주 나의 밤하늘 (주간 리포트) ---------- */
 
 /** 회기 전날과 회기 날에 열린다. 다음 회기 날짜가 없으면 일요일에 열린다 */
