@@ -624,3 +624,14 @@
     transition: none;
   }
 }
+
+/* 같이 보기 탐색 막대 */
+.pl-seek {
+  height: 16px;
+  accent-color: #f4c979;
+  cursor: pointer;
+}
+.pl-seek:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
