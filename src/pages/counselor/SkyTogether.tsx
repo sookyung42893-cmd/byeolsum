@@ -3,7 +3,8 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, Pause, Pencil, Play, RotateCcw, Sparkles, X } from 'lucide-react';
 import { useApp, useCurrentAccount } from '../../context/AppContext';
 import StarField from '../../components/StarField';
-import MiniSky, { SKY_H, SKY_W, skyX, skyY } from '../../components/MiniSky';
+import { SKY_H, SKY_W, skyX, skyY } from '../../components/MiniSky';
+import { PostcardFront } from '../../components/PostcardCard';
 import { SparkleStar } from '../../components/Sparkle';
 import { colorOf, emotionLabel } from '../../data/emotions';
 import { spreadPoints, starOpacity, starRadius } from '../../lib/sky';
@@ -473,7 +474,11 @@ function Planetarium({ student, db, updateDb }: { student: Student; db: ReturnTy
                 )}
                 {postcardStep === 'saved' && savedCard && (
                   <div className="mt-2 space-y-2">
-                    <MiniSky stars={savedCard.stars} names={Object.fromEntries(savedCard.constellations.map((c) => [c.word, c.name]))} label={`${savedCard.session}회기 엽서 밤하늘`} />
+                    <div className="rounded-md bg-[#FBFAF6] p-[2%] shadow-lg">
+                      <div className="aspect-[3/2]">
+                        <PostcardFront card={savedCard} small />
+                      </div>
+                    </div>
                     <p className="text-sm text-night-text">엽서함에 저장했어. 학생 화면 "엽서함"에서 언제든 다시 볼 수 있어.</p>
                   </div>
                 )}

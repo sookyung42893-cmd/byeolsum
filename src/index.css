@@ -570,3 +570,25 @@
     display: none;
   }
 }
+
+/* 엽서 뒤집기 (3D) */
+.postcard-inner {
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.postcard-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+.postcard-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.postcard-back {
+  transform: rotateY(180deg);
+}
+/* 움직임 줄이기: 뒤집는 동작 없이 바로 바뀜 */
+@media (prefers-reduced-motion: reduce) {
+  .postcard-inner {
+    transition: none;
+  }
+}

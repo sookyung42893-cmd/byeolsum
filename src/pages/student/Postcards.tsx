@@ -1,131 +1,182 @@
-import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, Sparkles, X } from 'lucide-react';
 import { useApp, useCurrentStudent } from '../../context/AppContext';
-import MiniSky from '../../components/MiniSky';
-import { formatDate } from '../../lib/dates';
-import { stationOfSession, TOTAL_SESSIONS } from '../../data/planets';
+import PostcardCard, { PostcardFront } from '../../components/PostcardCard';
+import { TOTAL_SESSIONS } from '../../data/planets';
 import type { Postcard } from '../../types';
 
-/** 엽서 한 장 */
-function PostcardView({ card, big = false }: { card: Postcard; big?: boolean }) {
-  const named = card.constellations.filter((c) => c.name);
+/** 크게 열어 보기: 좌우 화살표·스와이프·키보드로 넘기고, 누르면 뒤집힌다 */
+function Viewer({ cards, start, title, onClose }: { cards: Postcard[]; start: number; title: string; onClose: () => void }) {
+  const [i, setI] = useState(start);
+  const [flipped, setFlipped] = useState(false);
+  const downX = useRef<number | null>(null);
+  const swiped = useRef(false);
+  const go = (d: number) => {
+    setI((v) => Math.min(cards.length - 1, Math.max(0, v + d)));
+    setFlipped(false);
+  };
+
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') go(-1);
+      else if (e.key === 'ArrowRight') go(1);
+      else if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onClose]);
+
+  const card = cards[i];
   return (
-    <article aria-label={`${card.session}회기 엽서`} className={`rounded-3xl border border-night-star/30 bg-[linear-gradient(160deg,#1E2550_0%,#151B3A_65%)] shadow-xl ${big ? 'p-6' : 'p-5'}`}>
-      <header className="flex items-baseline justify-between gap-3">
-        <p className={`font-display text-night-star ${big ? 'text-3xl' : 'text-2xl'}`}>{card.session}회기</p>
-        <p className="text-sm text-night-sub">
-          {formatDate(card.date + 'T00:00:00')} · {stationOfSession(card.session).name}
-        </p>
-      </header>
-      <div className="mt-4">
-        <MiniSky stars={card.stars} names={Object.fromEntries(card.constellations.map((c) => [c.word, c.name]))} label={`${card.session}회기 그 주의 밤하늘, 별 ${card.stars.length}개`} />
+    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#05081A]/90 px-4 py-6 backdrop-blur-sm">
+      <div className="flex w-full max-w-[900px] items-center justify-between pb-3">
+        <p className="font-display text-xl text-night-text">{title}</p>
+        <button type="button" onClick={onClose} aria-label="닫기" className="rounded-lg p-2 text-night-sub hover:text-night-text">
+          <X aria-hidden="true" className="h-5 w-5" />
+        </button>
       </div>
-      <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
-        <div className="rounded-xl bg-night-bg/50 px-3 py-2">
-          <dt className="text-xs text-night-sub">띄운 별</dt>
-          <dd className="mt-0.5 text-night-text">{card.stars.length}개</dd>
+      <div
+        className="w-full max-w-[900px] touch-pan-y"
+        onPointerDown={(e) => {
+          downX.current = e.clientX;
+          swiped.current = false;
+        }}
+        onPointerUp={(e) => {
+          if (downX.current === null) return;
+          const dx = e.clientX - downX.current;
+          downX.current = null;
+          if (Math.abs(dx) > 50) {
+            swiped.current = true;
+            go(dx < 0 ? 1 : -1);
+          }
+        }}
+      >
+        <div key={card.id} className="motion-safe:animate-[fadein_0.35s_ease-out]">
+          <PostcardCard
+            card={card}
+            flipped={flipped}
+            onFlip={() => {
+              // 스와이프로 넘긴 직후의 클릭은 뒤집지 않는다
+              if (swiped.current) {
+                swiped.current = false;
+                return;
+              }
+              setFlipped((f) => !f);
+            }}
+          />
         </div>
-        <div className="rounded-xl bg-night-bg/50 px-3 py-2">
-          <dt className="text-xs text-night-sub">이름 지은 별자리</dt>
-          <dd className="mt-0.5 text-night-text">{named.length ? named.map((c) => c.name).join(', ') : '-'}</dd>
-        </div>
-        <div className="rounded-xl bg-night-bg/50 px-3 py-2">
-          <dt className="text-xs text-night-sub">용기의 별</dt>
-          <dd className="mt-0.5 text-night-text">{card.courage}개</dd>
-        </div>
-      </dl>
-      {card.memorable && (
-        <p className="mt-4 flex items-start gap-2 rounded-xl bg-night-bg/50 px-4 py-3 text-night-text">
-          <Sparkles aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-night-star" />
-          <span>
-            <span className="block text-xs text-night-sub">제일 기억나는 별 · {formatDate(card.memorable.date)}</span>
-            {card.memorable.word}
-            {card.memorable.situation && ` — ${card.memorable.situation}`}
-          </span>
+      </div>
+      <div className="mt-4 flex w-full max-w-[900px] items-center justify-between">
+        <button type="button" onClick={() => go(-1)} disabled={i === 0} aria-label="이전 엽서" className="rounded-full border border-night-line p-3 text-night-text hover:bg-night-line/50 disabled:opacity-30">
+          <ChevronLeft aria-hidden="true" className="h-5 w-5" />
+        </button>
+        <p className="text-sm text-night-sub" aria-live="polite">
+          {card.session}회기 · {i + 1} / {cards.length} · 엽서를 누르면 뒤집혀
         </p>
-      )}
-    </article>
+        <button
+          type="button"
+          onClick={() => go(1)}
+          disabled={i === cards.length - 1}
+          aria-label="다음 엽서"
+          className="rounded-full border border-night-line p-3 text-night-text hover:bg-night-line/50 disabled:opacity-30"
+        >
+          <ChevronRight aria-hidden="true" className="h-5 w-5" />
+        </button>
+      </div>
+    </div>
   );
 }
 
+/** 기울어진 각도 (엽서마다 조금씩 다르게) */
+const tilt = (k: number) => [-7, 5, -3, 8, -5, 3, -8, 6][k % 8];
+
 /**
- * 엽서함: 회기마다 한 장씩 쌓이는 "이번 주 밤하늘 엽서". 앱 안에서만 보관 (이미지 내려받기 없음).
+ * 엽서함: 회기마다 한 장씩 받은 "이번 주 밤하늘 엽서"가 기울어진 채 겹쳐 쌓인다 (최신 엽서가 맨 위).
+ * 앱 안에서만 보관 (이미지 내려받기 없음).
  * ?replay=1 (별빛 행성): 지금까지의 엽서를 처음부터 차례로 넘겨 본다.
  */
 export default function PostcardsPage() {
   const { db } = useApp();
   const student = useCurrentStudent()!;
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const replay = params.get('replay') === '1';
   const cards = db.postcards.filter((p) => p.studentId === student.id).sort((a, b) => a.session - b.session);
-  // 보통은 가장 최근 엽서부터, 다시 보기는 첫 엽서부터
-  const [i, setI] = useState(() => (replay ? 0 : Math.max(0, cards.length - 1)));
-  const card = cards[Math.min(i, cards.length - 1)];
-  const lastSession = student.currentSession >= TOTAL_SESSIONS;
+  const [open, setOpen] = useState<number | null>(() => (replay && cards.length ? 0 : null));
+  const received = new Set(cards.map((c) => c.session));
+  const missing = Array.from({ length: TOTAL_SESSIONS }, (_, k) => k + 1).filter((n) => !received.has(n));
+  const nextSession = missing.find((n) => n >= student.currentSession);
+  const n = cards.length;
+  const step = n > 1 ? Math.min(14, 54 / (n - 1)) : 0;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-8">
       <header>
-        <h1 className="text-3xl text-night-text">{replay ? '지금까지의 엽서 다시 보기' : '엽서함'}</h1>
-        <p className="mt-2 text-night-sub">
-          {replay ? '첫 회기부터 지금까지, 회기마다 남긴 밤하늘을 차례로 넘겨 봐.' : '회기를 마칠 때마다 그 주의 밤하늘이 엽서 한 장으로 쌓여. 엽서는 별숨 안에만 보관돼.'}
-        </p>
+        <h1 className="text-3xl text-night-text">엽서함</h1>
+        <p className="mt-2 text-night-sub">회기를 마칠 때마다 그 주의 밤하늘이 엽서 한 장으로 도착해. 엽서를 누르면 크게 볼 수 있어.</p>
       </header>
 
-      {cards.length === 0 ? (
-        <p className="rounded-2xl border border-night-line bg-night-card p-6 text-night-sub">아직 엽서가 없어. 회기에서 선생님과 밤하늘을 같이 보고 나면 첫 엽서가 생겨.</p>
+      {n === 0 ? (
+        <p className="rounded-2xl border border-dashed border-night-line p-6 text-night-sub">아직 받은 엽서가 없어. 회기에서 선생님과 밤하늘을 같이 보고 나면 첫 엽서가 도착해.</p>
       ) : (
-        <>
-          <div key={card.id} className="motion-safe:animate-[fadein_0.4s_ease-out]">
-            <PostcardView card={card} big={replay} />
-          </div>
-          <nav aria-label="엽서 넘기기" className="flex items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={() => setI((v) => Math.max(0, v - 1))}
-              disabled={i <= 0}
-              className="inline-flex items-center gap-1 rounded-xl border border-night-line px-4 py-2.5 text-night-text hover:bg-night-line/50 disabled:opacity-40"
+        // 겹쳐 쌓인 엽서 (오래된 것부터 깔고, 최신 엽서가 맨 위)
+        <ol aria-label={`받은 엽서 ${n}장`} className="relative mx-auto aspect-[2/1] w-full max-w-[680px]">
+          {cards.map((c, k) => (
+            <li
+              key={c.id}
+              className="absolute top-[8%] w-[46%] transition-transform duration-200 hover:z-50 motion-safe:hover:-translate-y-3"
+              style={{ left: `${k * step}%`, zIndex: k + 1 }}
             >
-              <ChevronLeft aria-hidden="true" className="h-4 w-4" />
-              이전 엽서
-            </button>
-            <p className="text-sm tabular-nums text-night-sub" aria-live="polite">
-              {Math.min(i, cards.length - 1) + 1} / {cards.length}
-            </p>
-            <button
-              type="button"
-              onClick={() => setI((v) => Math.min(cards.length - 1, v + 1))}
-              disabled={i >= cards.length - 1}
-              className="inline-flex items-center gap-1 rounded-xl border border-night-line px-4 py-2.5 text-night-text hover:bg-night-line/50 disabled:opacity-40"
-            >
-              다음 엽서
-              <ChevronRight aria-hidden="true" className="h-4 w-4" />
-            </button>
-          </nav>
-          {!replay && cards.length > 1 && (
-            <ol className="flex flex-wrap gap-2" aria-label="회기별 엽서">
-              {cards.map((c, k) => (
-                <li key={c.id}>
-                  <button
-                    type="button"
-                    aria-current={k === i ? 'true' : undefined}
-                    onClick={() => setI(k)}
-                    className={`rounded-full px-3 py-1 text-sm ${k === i ? 'bg-night-star text-night-bg' : 'border border-night-line text-night-sub hover:text-night-text'}`}
-                  >
-                    {c.session}회기
-                  </button>
-                </li>
-              ))}
-            </ol>
-          )}
-          {lastSession && !replay && (
-            <Link to="/student/postcards?replay=1" className="inline-flex items-center gap-1.5 text-sm text-night-star underline-offset-4 hover:underline">
-              <Sparkles aria-hidden="true" className="h-4 w-4" />
-              지금까지의 엽서 처음부터 다시 보기
-            </Link>
-          )}
-        </>
+              <button
+                type="button"
+                onClick={() => setOpen(k)}
+                aria-label={`${c.session}회기 엽서 크게 보기`}
+                className="block w-full rounded-md bg-[#FBFAF6] p-[2.5%] shadow-[0_8px_22px_rgba(0,0,0,0.5)]"
+                style={{ transform: `rotate(${tilt(k)}deg)` }}
+              >
+                <div className="aspect-[3/2]">
+                  <PostcardFront card={c} small />
+                </div>
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {/* 아직 받지 않은 엽서 자리 */}
+      {missing.length > 0 && (
+        <section aria-labelledby="empty-title" className="mx-auto max-w-[680px]">
+          <h2 id="empty-title" className="font-sans text-sm font-medium text-night-sub">
+            아직 받지 않은 엽서
+          </h2>
+          <ul className="mt-3 grid grid-cols-3 gap-2.5 sm:grid-cols-5">
+            {missing.map((s) => (
+              <li key={s} className="flex aspect-[3/2] items-center justify-center rounded-md border-2 border-dashed border-night-line px-2 text-center text-[11px] leading-snug text-night-sub">
+                {s === nextSession ? `${s}회기 엽서는 다음 회기에` : `${s}회기`}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {student.currentSession >= TOTAL_SESSIONS && n > 0 && (
+        <button type="button" onClick={() => setOpen(0)} className="inline-flex items-center gap-1.5 text-sm text-night-star underline-offset-4 hover:underline">
+          <Sparkles aria-hidden="true" className="h-4 w-4" />
+          지금까지의 엽서 처음부터 다시 보기
+        </button>
+      )}
+
+      {open !== null && cards[open] && (
+        <Viewer
+          cards={cards}
+          start={open}
+          title={replay ? '지금까지의 엽서 다시 보기' : '엽서'}
+          onClose={() => {
+            setOpen(null);
+            if (replay) setParams({}, { replace: true });
+          }}
+        />
       )}
     </div>
   );

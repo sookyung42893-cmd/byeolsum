@@ -797,23 +797,6 @@ export function NightSkyView({ student, together = false, welcomeBack = false }:
 
           </svg>
 
-          {/* 회기에서 이름 지은 별자리: 마지막 별 아래에 이름 (HTML이라 작아지지 않음) */}
-          {constellations.map(({ word, list, color }) => {
-            const name = nameOf(student, word);
-            if (!name) return null;
-            const last = list[list.length - 1];
-            return (
-              <span
-                key={word}
-                aria-hidden="true"
-                className="pointer-events-none absolute -translate-x-1/2 whitespace-nowrap rounded-full bg-night-bg/80 px-2 py-0.5 text-[11px] font-medium"
-                style={{ left: `${(last.x / W) * 100}%`, top: `calc(${(last.y / H) * 100}% + 10px)`, color, opacity: dimmed(word) ? 0.25 : 1 }}
-              >
-                {name}
-              </span>
-            );
-          })}
-
           {/* 축 이름: SVG가 줄어도 글자는 최소 11px로 (HTML) */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 text-[11px] font-medium text-[#B8BEE0] md:text-xs">
             <span className="absolute left-1/2 top-1.5 -translate-x-1/2">에너지 높음</span>
