@@ -3,6 +3,7 @@ import { Navigate, useParams } from 'react-router-dom';
 import { ChevronDown, ChevronUp, Clock } from 'lucide-react';
 import { sessionSummary, type SummaryTarget } from '../../lib/sessionSummary';
 import SessionSummary from './SessionSummary';
+import StudentTabs from './StudentTabs';
 import { useApp, useCurrentAccount } from '../../context/AppContext';
 import { checkInsInWeek, lastCheckIn } from '../../lib/selectors';
 import { studentBadges } from '../../lib/signals';
@@ -93,6 +94,8 @@ export default function StudentReport() {
           {contacts.length}명
         </p>
       </header>
+
+      <StudentTabs studentId={student.id} />
 
       <SessionSummary
         lines={sessionSummary(db, student)}

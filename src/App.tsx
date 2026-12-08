@@ -5,6 +5,7 @@ import Welcome from './pages/Welcome';
 import StudentLayout from './layouts/StudentLayout';
 import CounselorLayout, { ObservatoryIndex } from './layouts/CounselorLayout';
 import StudentReport from './pages/counselor/StudentReport';
+import StudentRecords from './pages/counselor/StudentRecords';
 import NightSkyPage from './pages/student/NightSky';
 import CheckInPage from './pages/student/CheckIn';
 import TelescopePage from './pages/student/Telescope';
@@ -58,6 +59,8 @@ export default function App() {
           <Route path="/observatory" element={<CounselorLayout />}>
             <Route index element={<ObservatoryIndex />} />
             <Route path=":studentId" element={<StudentReport />} />
+            <Route path=":studentId/records" element={<StudentRecords />} />
+            <Route path=":studentId/records/formulation" element={<StudentRecords />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

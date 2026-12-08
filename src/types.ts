@@ -239,8 +239,51 @@ export interface Letter {
   createdAt: string;
 }
 
+/**
+ * 상담사 회기노트 (회기마다 1개). 상담사 관측소에서만 보고 쓴다 — 학생 화면은 이 목록을 읽지 않는다.
+ * 앱은 '회기 전 3분 요약'만 자동으로 채우고, 해석은 상담사가 직접 쓴다.
+ */
+export interface SessionNote {
+  id: string;
+  studentId: string;
+  counselorId: string;
+  /** 회기 번호 (1~8) */
+  session: number;
+  /** YYYY-MM-DD */
+  date: string;
+  /** 그 회기의 정거장 이름 (예: 거울 행성) */
+  station: string;
+  /** 회기 전 3분 요약 (자동으로 채운 뒤 상담사가 고칠 수 있음) */
+  summary: string;
+  content: string;
+  reaction: string;
+  nextPlan: string;
+  /** 이번 주 보낼 도전 미션 */
+  challengePlan: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** 사례개념화 5P 칸 + 개입 계획 */
+export const FORMULATION_KEYS = ['presenting', 'predisposing', 'precipitating', 'perpetuating', 'protective', 'plan'] as const;
+export type FormulationKey = (typeof FORMULATION_KEYS)[number];
+
+/**
+ * 사례개념화 한 버전. 학생마다 회기 번호 기준으로 버전이 쌓인다 (같은 회기에 다시 저장하면 그 회기 버전을 고친다).
+ * 상담사 관측소에서만 보고 쓴다.
+ */
+export interface CaseFormulation {
+  id: string;
+  studentId: string;
+  counselorId: string;
+  /** 저장할 때의 회기 번호 */
+  session: number;
+  savedAt: string;
+  fields: Record<FormulationKey, string>;
+}
+
 /** 저장 형식 버전. 바뀌면 저장된 데이터를 모두 지우고 새 예시 데이터로 채운다 (6: 8회기 · 정거장 7곳) */
-export const DB_VERSION = 10;
+export const DB_VERSION = 11;
 
 export interface DB {
   version: typeof DB_VERSION;
@@ -257,6 +300,10 @@ export interface DB {
   assessments: Assessment[];
   letters: Letter[];
   crisisAlerts: CrisisAlert[];
+  /** 상담사 전용: 회기노트 */
+  sessionNotes: SessionNote[];
+  /** 상담사 전용: 사례개념화 버전들 */
+  caseFormulations: CaseFormulation[];
 }
 
 export type Session =

@@ -52,6 +52,8 @@ export function resetFreshStudent(db: DB): { db: DB; account: Account } {
       assessments: db.assessments.filter(mine),
       letters: db.letters.filter(mine),
       crisisAlerts: db.crisisAlerts.filter(mine),
+      sessionNotes: db.sessionNotes.filter(mine),
+      caseFormulations: db.caseFormulations.filter(mine),
     },
   };
 }
@@ -75,6 +77,8 @@ export function removeDemoData(db: DB): DB {
     assessments: keep(db.assessments),
     letters: keep(db.letters),
     crisisAlerts: keep(db.crisisAlerts),
+    sessionNotes: keep(db.sessionNotes),
+    caseFormulations: keep(db.caseFormulations),
   };
 }
 
@@ -97,6 +101,8 @@ export function restoreDemoData(db: DB): DB {
     assessments: [...seed.assessments, ...base.assessments],
     letters: [...seed.letters, ...base.letters],
     crisisAlerts: [...seed.crisisAlerts, ...base.crisisAlerts],
+    sessionNotes: [...seed.sessionNotes, ...base.sessionNotes],
+    caseFormulations: [...seed.caseFormulations, ...base.caseFormulations],
   };
 }
 
@@ -114,6 +120,8 @@ const COLLECTIONS = [
   'assessments',
   'letters',
   'crisisAlerts',
+  'sessionNotes',
+  'caseFormulations',
 ] as const;
 
 /**

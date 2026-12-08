@@ -21,6 +21,7 @@ import { BODY_MAP_PLANET, COUNSELOR_NAME, MISSIONS, TOTAL_SESSIONS, sessionOfPla
 import { ASSESSMENT_CONFIG, ASSESSMENT_ITEM_COUNT, isReverseItem } from './assessment';
 import { syncCrisisAlerts } from '../lib/crisis';
 import { DAY, HOUR, MINUTE, startOfDay, toDateKey } from '../lib/dates';
+import { seedRecordsForA } from './seedRecords';
 
 /* 결정적 난수: 같은 시드면 항상 같은 예시 데이터 */
 function mulberry32(seed: number) {
@@ -632,7 +633,10 @@ function generateStudent(p: Profile, now: number) {
     counselorId: DEMO_COUNSELOR_ID,
   };
 
-  return { student, checkIns, strategyUses, meteorSessions, missionProgress, challenges, trustedContacts, consent, assessments, letters };
+  // 상담 기록 예시는 학생 A에게만 (회기 날짜에 맞춰서)
+  const records = p.id === 'stu-a' ? seedRecordsForA(p.id, DEMO_COUNSELOR_ID, sessionAt) : { sessionNotes: [], caseFormulations: [] };
+
+  return { student, checkIns, strategyUses, meteorSessions, missionProgress, challenges, trustedContacts, consent, assessments, letters, ...records };
 }
 
 /** 예시 계정 비밀번호 (모두 동일) */
@@ -682,6 +686,8 @@ export function createSeedData(now = Date.now()): DB {
     assessments: [],
     letters: [],
     crisisAlerts: [],
+    sessionNotes: [],
+    caseFormulations: [],
   };
   for (const p of PROFILES) {
     const g = generateStudent(p, now);
@@ -695,6 +701,8 @@ export function createSeedData(now = Date.now()): DB {
     db.consents.push(g.consent);
     db.assessments.push(...g.assessments);
     db.letters.push(...g.letters);
+    db.sessionNotes.push(...g.sessionNotes);
+    db.caseFormulations.push(...g.caseFormulations);
   }
   // 예시 기록에 있는 위기 신호 (학생 C: 어젯밤 강도 10 연속)를 경보로 남긴다
   return syncCrisisAlerts(db);
