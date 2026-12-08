@@ -180,7 +180,7 @@ const PROFILES: Profile[] = [
       done('p2-opposite', '방에 틀어박히고 싶었는데 거실에서 동생이랑 5분 TV 봄', [3, 5]),
       done('p3-practice'),
       done('p3-real', '뛰고 나니까 심장이 엄청 뛰었는데 1분쯤 지나니까 가라앉음'),
-      done('p4-practice'),
+      done('p4-practice', '함정 외계인 5명 붙잡음 (처음에 바로 찾은 것 3개)\n내 생각에서: "선생님이 나만 지목해서 혼냄" → 마음 읽기 (쫑긋이)'),
       // 너울 행성은 5회기에 열린다 (별똥별 기록은 1회기부터 있어도 된다)
     ],
     bodyRate: 0.6,

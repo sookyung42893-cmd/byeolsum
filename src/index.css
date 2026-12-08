@@ -428,6 +428,38 @@
     margin: 1px 0 0;
     white-space: pre-wrap;
   }
+  #print-root .print-block {
+    margin-top: 10px;
+  }
+  #print-root .print-h {
+    margin: 0 0 2px;
+    padding: 2px 6px;
+    background: #eee !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 11pt;
+    font-weight: 700;
+    break-after: avoid;
+  }
+  #print-root .print-table {
+    width: 100%;
+    margin-top: 4px;
+    border-collapse: collapse;
+    font-size: 8.5pt;
+    break-inside: avoid;
+  }
+  #print-root .print-table th,
+  #print-root .print-table td {
+    border: 1px solid #555;
+    padding: 2px 4px;
+    vertical-align: top;
+    white-space: pre-wrap;
+  }
+  #print-root .print-table th {
+    font-weight: 700;
+    text-align: center;
+  }
   #print-root .print-foot {
     margin-top: 10px;
     padding-top: 4px;

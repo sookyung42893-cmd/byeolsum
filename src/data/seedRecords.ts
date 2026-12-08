@@ -1,4 +1,5 @@
-import type { CaseFormulation, ConstellationName, Postcard, PostcardStar, SessionNote } from '../types';
+import type { CaseFormulation, CaseReport, ConstellationName, Postcard, PostcardStar, SessionNote } from '../types';
+import { emptyReport } from '../lib/caseReport';
 import { stationOfSession } from './planets';
 import { toDateKey } from '../lib/dates';
 
@@ -98,9 +99,55 @@ export function seedRecordsForA(studentId: string, counselorId: string, sessionA
       '거울 행성: "나만 지목당했다", "일부러 그랬다" 같은 결론 건너뛰기를 다루고 해석 검증 과제로 연결. 도전은 1단계를 유지하되 가족 상황(동생)으로 넓힘. 결과에 따라 2단계(친구에게 서운한 점 말하기) 검토. 5회기 너울 행성에서 밤 시간 감정 머무르기 연습.',
   };
 
+  // 사례보고서 양식 (2회기: 기본 정보·장면 1개 → 4회기: 장면 2개·목표·위기 평가·전략까지)
+  const r2: CaseReport = {
+    ...emptyReport(),
+    grade: '중2',
+    referral: '학교 의뢰',
+    referralMemo: '담임 선생님이 수업 중 지적 뒤 엎드려 있는 일이 잦다며 연결',
+    complaintWords: '"애들이 저만 무시해요. 말해 봤자 아무도 안 들어요."',
+    complaintSummary: '또래·가족 관계에서 무시당했다고 느낄 때 화와 억울함이 크게 올라오고, 표현하지 않고 피한 뒤 밤에 곱씹음.',
+    functional: [
+      { id: 'fn-a1', before: '수업 중 또래 앞에서 지적받음', thought: '나만 찍혔다', body: '가슴 답답', behavior: '고개 숙이고 침묵', shortTerm: '그 순간 안도', longTerm: '' },
+    ],
+    riskLevel: '낮음',
+  };
+  const r4: CaseReport = {
+    ...r2,
+    currentProblem:
+      '불쾌·높은 에너지 감정(억울함·화남·무시당한 느낌)이 대부분이고 밤 시간에 강도가 높아짐.\n· 최근 4주 상위 감정 단어: 무시당한 느낌, 화남, 짜증, 억울함 순.',
+    observation: '초반에는 단답이었으나 3회기부터 먼저 이번 주 일을 꺼냄. 억울했던 장면을 말할 때 목소리가 커지고 눈을 피함. 상담자에게 "쌤은 그래도 들어 주잖아요"라고 말함.',
+    history: '초등 고학년 때 친한 친구 무리에서 갑자기 소외된 경험. 중1 2학기부터 수업 중 지적받은 뒤 엎드려 있는 일이 잦아짐(담임 보고).',
+    relations: '맞벌이 가정, 저녁에 동생과 둘이 있는 시간이 김. 동생과 물건 문제로 자주 다툼. 학교에서는 친구 민지와 가깝고, 단톡방에서는 소외감을 자주 보고함.',
+    functional: [
+      { id: 'fn-a1', before: '수업 중 또래 앞에서 지적받음', thought: '나만 찍혔다, 다들 날 비웃는다', body: '가슴 답답', behavior: '고개 숙이고 침묵, 엎드림', shortTerm: '그 순간 안도', longTerm: '다음 수업 불안' },
+      { id: 'fn-a2', before: '단톡방에서 내 말만 읽씹당함', thought: '역시 아무도 내 말 안 들어', body: '배 꼬임', behavior: '폰 엎기, 단톡방 나가기', shortTerm: '그 순간 안도', longTerm: '친구 관계 위축, 밤에 곱씹음' },
+    ],
+    corePattern: '또래 앞에서 무시·지적받는 상황에서 억울함 → 침묵·피하기 → 단기 안도 → 관계 위축과 다음 상황 불안 증가',
+    riskMemo: '위기 신호 없음. 자해·자살 사고 부인. 힘들 때 엄마와 민지에게 연락할 수 있다고 말함.',
+    crisisPhone: '1388 청소년상담전화 · 109 · 학교 상담실',
+    goals: [
+      { id: 'gl-a1', kind: '최종', text: '억울하거나 화날 때 피하지 않고 말로 표현할 수 있다', agreed: true, metric: '도전 미션 단계' },
+      { id: 'gl-a2', kind: '과정', text: '강도 7 이상일 때 친구별 시점 렌즈로 다시 보기', agreed: true, metric: '정서 세분화 비율' },
+    ],
+    modulePlan: {
+      1: { plan: '관계 형성, 앱 소개, 감정 좌표 익히기', done: true },
+      2: { plan: '감정 세 조각, 회피 순환 이해', done: true },
+      3: { plan: '몸 감각 알아차리기, 두근 실험', done: true },
+      4: { plan: '결론 건너뛰기 · 마음 읽기 다루기, 해석 검증 과제', done: false },
+      5: { plan: '밤 시간 감정 머무르기 (별똥별 지켜보기)', done: false },
+    },
+    hierarchy: [
+      { step: 1, situation: '단톡방에 먼저 한마디 남기기 / 수업 중 질문하기', anxiety: 6 },
+      { step: 2, situation: '친구에게 서운한 점 직접 말하기', anxiety: 8 },
+      { step: 3, situation: '지적받은 뒤 선생님께 따로 내 입장 말하기', anxiety: 9 },
+    ],
+    supervisionAsk: '억울함을 다룰 때 학생 편을 드는 것처럼 비칠까 봐 조심스러움. 2단계로 올릴 시점 판단에 도움받고 싶음.',
+  };
+
   const caseFormulations: CaseFormulation[] = [
-    { id: `${studentId}-cf-2`, studentId, counselorId, session: 2, savedAt: iso(sessionAt(2) + 3 * 3600_000), fields: v2 },
-    { id: `${studentId}-cf-4`, studentId, counselorId, session: 4, savedAt: iso(sessionAt(4) + 3 * 3600_000), fields: v4 },
+    { id: `${studentId}-cf-2`, studentId, counselorId, session: 2, savedAt: iso(sessionAt(2) + 3 * 3600_000), fields: v2, report: r2 },
+    { id: `${studentId}-cf-4`, studentId, counselorId, session: 4, savedAt: iso(sessionAt(4) + 3 * 3600_000), fields: v4, report: r4 },
   ];
 
   // 회기에서 지은 별자리 이름 2개 (이번 주에도 나타나는 별자리) — 이번 주 새 별자리(억울함)는 이름 없음

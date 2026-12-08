@@ -307,7 +307,75 @@ export interface CaseFormulation {
   /** 저장할 때의 회기 번호 */
   session: number;
   savedAt: string;
+  /** 5P 요약 (호소·소인·촉발·유지·보호 요인 + 개입 계획) */
   fields: Record<FormulationKey, string>;
+  /** 사례보고서 양식 (기본 정보 ~ 수퍼비전). 예전 버전에는 없을 수 있다 */
+  report?: CaseReport;
+}
+
+export const REFERRAL_ROUTES = ['자발', '학교 의뢰', '보호자 의뢰', '기관 연계', '기타'] as const;
+export type ReferralRoute = (typeof REFERRAL_ROUTES)[number];
+
+export const RISK_LEVELS = ['낮음', '중간', '높음'] as const;
+export type RiskLevel = (typeof RISK_LEVELS)[number];
+
+export const GOAL_METRICS = ['사전-사후 척도', '도전 미션 단계', '별똥별 반감 시간', '정서 세분화 비율'] as const;
+export type GoalMetric = (typeof GOAL_METRICS)[number];
+
+/** UP-A 기능분석 한 행 = 반복되는 회피 장면 하나 (Before → During → After) */
+export interface FunctionalRow {
+  id: string;
+  /** Before: 촉발 상황 */
+  before: string;
+  /** During: 생각 */
+  thought: string;
+  /** During: 몸 */
+  body: string;
+  /** During: 행동 */
+  behavior: string;
+  /** After: 단기 결과 */
+  shortTerm: string;
+  /** After: 장기 결과 */
+  longTerm: string;
+}
+
+export interface CaseGoal {
+  id: string;
+  kind: '최종' | '과정';
+  text: string;
+  /** 학생과 합의함 */
+  agreed: boolean;
+  metric?: GoalMetric;
+}
+
+/** 사례보고서 양식 (국내 사례회의 일지·사례보고서 공통 구조 + UP-A 기능분석). 해석 칸은 모두 상담사가 쓴다 */
+export interface CaseReport {
+  grade: string;
+  referral: ReferralRoute | '';
+  referralMemo: string;
+  /** 주호소: 학생의 말 그대로 */
+  complaintWords: string;
+  /** 주호소: 상담자 정리 */
+  complaintSummary: string;
+  currentProblem: string;
+  observation: string;
+  history: string;
+  relations: string;
+  /** 기타 심리검사 (검사명·결과 직접 추가) */
+  tests: { id: string; name: string; result: string }[];
+  functional: FunctionalRow[];
+  corePattern: string;
+  riskLevel: RiskLevel | '';
+  riskMemo: string;
+  crisisPhone: string;
+  guardianContacted: boolean;
+  goals: CaseGoal[];
+  /** UP-A 모듈 계획: 회기 번호 → 계획 메모·실제 진행 */
+  modulePlan: Record<number, { plan: string; done: boolean }>;
+  /** 다가가기 위계 1~3단계 계획 */
+  hierarchy: { step: 1 | 2 | 3; situation: string; anxiety: number | null }[];
+  supervisionAsk: string;
+  supervisionFeedback: string;
 }
 
 /** 엽서 속 별 하나 (그때의 밤하늘을 그대로 남긴 축소판용. 원래 기록을 지워도 엽서는 남는다) */
@@ -343,7 +411,7 @@ export interface Postcard {
 }
 
 /** 저장 형식 버전. 바뀌면 저장된 데이터를 모두 지우고 새 예시 데이터로 채운다 (6: 8회기 · 정거장 7곳) */
-export const DB_VERSION = 14;
+export const DB_VERSION = 15;
 
 export interface DB {
   version: typeof DB_VERSION;
